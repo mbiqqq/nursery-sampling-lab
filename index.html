@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>苗床巡检记录本 · 不放回抽样</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="math.js"></script>
+<script defer src="lab.js"></script>
+</head>
+<body>
+<main class="sheet">
+  <!-- AI 辅助内容：标题与导入。 -->
+  <header class="heading">
+    <p class="course">概率论与数理统计 <span>·</span> 不放回抽样</p>
+    <h1>查几格，才能发现病株？</h1>
+  </header>
+  <div class="experiment" data-phase="guess">
+    <!-- AI 辅助内容：苗床、预测和分步演示。 -->
+    <section class="record" aria-labelledby="bed-title">
+      <div class="record-heading">
+        <div>
+          <h2 id="bed-title">4 × 4 苗床</h2>
+          <p id="bed-status">病株位置已盖住</p>
+        </div>
+        <ol class="route" aria-label="课堂步骤">
+          <li aria-current="step"><button class="route-guess" id="guess-start" type="button" aria-label="猜，重新开始">猜</button></li><li>抽</li><li>算</li>
+        </ol>
+      </div>
+      <div class="bed" id="bed" role="group" aria-label="16 格苗床"></div>
+      <fieldset class="prediction" id="prediction">
+        <legend>病株占 1/4，查 4 格，是否一定能查到？</legend>
+        <div class="options">
+          <label><input type="radio" name="guess" value="certain"><span>一定</span></label>
+          <label><input type="radio" name="guess" value="uncertain"><span>不一定</span></label>
+        </div>
+      </fieldset>
+    </section>
+    <!-- AI 辅助内容：抽样参数与结果。 -->
+    <section class="control" aria-labelledby="setting-title">
+      <div class="setting-heading">
+        <h2 id="setting-title">本轮巡检</h2>
+        <button class="restart" id="restart" type="button" hidden>重新开始</button>
+      </div>
+      <div class="slider-row">
+        <label for="abnormal">病株格数 <var>K</var></label><output id="abnormal-value" for="abnormal">4</output>
+        <input type="range" id="abnormal" min="0" max="16" value="4" disabled aria-label="病株格数">
+        <span class="low">0 格</span><span class="high">16 格</span>
+      </div>
+      <div class="slider-row">
+        <label for="budget">查几格 <var>n</var></label><output id="budget-value" for="budget">4</output>
+        <input type="range" id="budget" min="0" max="16" value="4" disabled aria-label="查几格">
+        <span class="low">0 格</span><span class="high">16 格</span>
+      </div>
+      <div class="experiment-actions">
+        <button class="primary" id="draw" type="button" disabled>开始查</button>
+        <button class="secondary-button" id="simulate" type="button" hidden>模拟 200 轮</button>
+      </div>
+      <div class="conclusion" aria-live="polite">
+        <p class="result-label">至少查中一格</p>
+        <strong id="value" hidden></strong>
+        <p id="message">首轮固定 4 格病株，查 4 格。先在苗床下方作答。</p>
+        <p id="simulation-result" class="simulation-result" hidden></p>
+      </div>
+      <!-- AI 辅助内容：首轮纠错。 -->
+      <section id="first-explanation" class="first-explanation" hidden aria-labelledby="guess-result">
+        <h2 id="guess-result" aria-live="polite"></h2>
+        <p><strong>4 × 1/4 = 100% 的算法错在重复计数。</strong>一轮可能查中多格，不同格的查中事件会重叠。</p>
+        <p class="formula-line">首轮正确结果 1 − 12/16 × 11/15 × 10/14 × 9/13 ≈ 72.8%</p>
+      </section>
+    </section>
+    <section class="calculation" id="calculation" hidden aria-label="逐格理论计算">
+      <div class="path" id="path">
+        <h3 id="path-title">理论计算：假如每次都没查到</h3>
+        <p id="path-expression" class="path-expression" aria-label="全漏的条件概率连乘"></p>
+        <p id="path-explanation">每抽走一格正常苗，正常格数和剩余总格数各减一。</p>
+      </div>
+      <p id="round-feedback" class="round-feedback" aria-live="polite" hidden></p>
+    </section>
+
+  </div>
+
+  <!-- AI 辅助内容：概率曲线与展开推导。 -->
+  <section id="curve" class="section" hidden aria-labelledby="curve-title">
+    <div class="section-heading"><h2 id="curve-title">多查几格，命中率怎么变？</h2><p id="curve-context"></p></div>
+    <div class="chart-frame">
+      <div class="y-ticks" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+      <div class="chart" id="chart" role="img"></div>
+    </div>
+    <div class="ticks" aria-hidden="true"><span>0 格</span><span>8 格</span><span>16 格</span></div>
+  </section>
+  <details id="formula" class="section" hidden>
+    <summary>展开公式与复算</summary>
+    <p>16 格中有 K 格异常。从剩余格中等可能地抽 n 格，每轮内不放回。设 X 是本轮命中的异常格数。</p>
+    <p class="formula-line">P(X ≥ 1) = 1 − P(X = 0) = 1 − C(16−K,n) / C(16,n)</p>
+    <p id="combination" class="formula-line"></p>
+    <p>C(m,r) 是从 m 格里选 r 格的组合数。若 r&gt;m，组合数为 0。若 n=0，只有空样本，必然全漏。</p>
+    <p>假如前 j 格都没查中，下一格仍没查中的条件概率为 (16−K−j)/(16−j)。将各步条件概率相乘，得到全漏的概率。出现零因子时，全部没查中已不可能。</p>
+  </details>
+  <!-- AI 辅助内容：教学安排、适用前提和来源。 -->
+  <details id="teaching" class="section">
+    <summary>教学设计 · 古典概型与不放回抽样 · 8 分钟</summary>
+    <p>适合学过组合数、初学条件概率的大学生。要解决的易错点是把“查四格至少命中一次”误算成四个单格命中概率相加。</p>
+    <p><b>2 分钟预测</b>。固定 4 格病株、查 4 格，先判断是否一定能查到。</p>
+    <p><b>3 分钟抽样</b>。逐项读出假如每次都没查到的分数，说明每查掉一个正常格时哪两个计数各减 1。</p>
+    <p><b>3 分钟复算</b>。用 1 减去全漏的概率。解锁后改为查 2 格，比较精确概率与 200 轮模拟频率。</p>
+    <p>虚拟苗床假设被检查的病株一定能识别。本页署名为 deepseek，实际使用的工具见<a href="运行说明.md">运行说明</a>。</p>
+  </details>
+  <footer>虚拟苗床 · 全部计算在本机完成 <span>deepseek</span></footer>
+</main>
+</body></html>
