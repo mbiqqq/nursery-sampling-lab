@@ -37,6 +37,7 @@ function labelTile(cell, status) {
 
 function setPhase(next) {
   phase = next;
+  $("qr-toggle").hidden = next !== "guess";
   $("guess-start").disabled = next === "draw";
   $("restart").disabled = next === "draw";
   experiment.dataset.phase = next;
@@ -175,33 +176,25 @@ buttons.forEach(btn => btn.onclick = () => {
   showCurve(sickCount,checks,$("value").textContent);
 });
 
-// 每个点代表一组等可能的无序样本，按全漏、命中分组排列。
-function showSpace({total,missed},n) {
-  const canvas = $("mosaic");
-  const cols = Math.ceil(Math.sqrt(total * (innerWidth < 760 ? 4 : 8)));
-  const rows = Math.ceil(total/cols);
-  const d = Math.max(8, Math.ceil(1300/cols));
-  canvas.width = cols*d;
-  canvas.height = rows*d;
-  const ctx = canvas.getContext("2d");
-  for (let i=0;i<total;i++) {
-    if (i===0 || i===missed) {
-      if (i) ctx.fill();
-      ctx.beginPath();
-      ctx.fillStyle = i<missed ? "#c88028" : "#346144";
-    }
-    const x=(i%cols+.5)*d, y=(Math.floor(i/cols)+.5)*d;
-    ctx.moveTo(x+.38*d,y);
-    ctx.arc(x,y,.38*d,0,Math.PI*2);
-  }
-  ctx.fill();
-  canvas.style.width = Math.min(100,cols*3) + "%";
-  $("howmany").textContent = "查 " + n + " 格，共 " + fmt(total) + " 种。每点一种，不计顺序。";
-  $("miss-count").textContent = fmt(missed) + " 种全漏";
-  $("hit-count").textContent = fmt(total-missed) + " 种至少查中一格";
-  canvas.setAttribute("aria-label", $("howmany").textContent + $("miss-count").textContent + "，" + $("hit-count").textContent);
-}
-
+// 每一组无序样本与点阵中的一个点一一对应。
+const atlas = createAtlas(math, asPercent);
+$("jump-atlas").onclick = () => {
+  atlas.showAll();
+  $("atlas").scrollIntoView();
+};
+$("return-lab").onclick = toTop;
+const answers = [...document.querySelectorAll(".answers button")];
+const hints = [
+  "若两袋都受潮，这一组就会被算两次。能先算两袋都没受潮的概率吗？",
+  "第一袋若干燥，拿走后只剩 15 袋，其中 11 袋干燥。第二个分数应该怎么改？",
+  "答对了！两袋都干燥的概率是 12/16 × 11/15 = 55%，所以至少一袋受潮的概率为 45%。"
+];
+answers.forEach((button,i) => button.onclick = () => {
+  answers.forEach(b => b.setAttribute("aria-pressed", String(b===button)));
+  $("diagnosis").hidden = false;
+  $("diagnosis").textContent = hints[i];
+  $("diagnosis").dataset.right = i===2;
+});
 function missFactors(sickCount, checks) {
   if (checks === 0) return ["1"];
   const normal = math.size - sickCount;
@@ -242,7 +235,8 @@ function renderTheory(sickCount, checks) {
   $("calculation").hidden = false;
   $("evidence").hidden = false;
   $("try-proof").hidden = checks===0;
-  showSpace(exact,checks);
+  atlas.load(getCase());
+  $("jump-atlas").hidden = false;
   showCurve(sickCount, checks, value);
 }
 
@@ -263,6 +257,8 @@ function finishRound(sickCount, checks, sampled, diseased, prediction) {
   for (const cell of cells) cell.pin.classList.remove("landing");
   setPhase("result");
   $("progress").hidden = true;
+  $("pace").hidden = true;
+  $("jump-atlas").hidden = false;
   $("settings").hidden = false;
   $("evidence").inert = false;
   $("calculation").hidden = false;
@@ -285,13 +281,41 @@ function finishRound(sickCount, checks, sampled, diseased, prediction) {
     $("restart").hidden = false;
 
   }
+  atlas.track(sampled);
   updateInputs(false);
   $("simulate").disabled = false;
   $("draw").disabled = false;
   $("draw").textContent = "再查一轮";
 }
 
+// 讲解暂停只控制同一个抽样循环，不重抽、不启动第二个定时器。
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+let stopClock = false;
+let advance = null;
+let timer;
+function setPause(state) {
+  stopClock = state;
+  $("pause").textContent = state ? "继续播放" : "暂停讲解";
+}
+function nextBeat(ms) {
+  return new Promise(resolve => {
+    advance = () => {
+      clearTimeout(timer);
+      advance = null;
+      resolve();
+    };
+    if (!stopClock) timer = setTimeout(advance,ms);
+  });
+}
+$("pause").onclick = () => {
+  clearTimeout(timer);
+  setPause(!stopClock);
+  if (!stopClock) advance?.();
+};
+$("one-more").onclick = () => {
+  setPause(true);
+  advance?.();
+};
 
 async function runRound() {
   const prediction = selectedPrediction()?.value;
@@ -304,6 +328,10 @@ async function runRound() {
   const interval = reducedMotion ? 130 : checks <= 6 ? 690 : 340;
 
   setPhase("draw");
+  setPause(false);
+  $("pace").hidden = firstRoundComplete;
+  $("one-more").textContent = "下一格";
+  $("jump-atlas").hidden = true;
   $("evidence").inert = true;
   $("try-proof").hidden = true;
   $("progress").hidden = firstRoundComplete;
@@ -327,7 +355,8 @@ async function runRound() {
 
   if (!firstRoundComplete && checks === 0) pushFactor("1");
   for (const [turn, point] of sampled.entries()) {
-    await pause(interval);
+    if (firstRoundComplete) await pause(interval);
+    else await nextBeat(interval);
     markPoint(point, turn + 1, firstRoundComplete ? diseased : null);
     $("counter").textContent = (turn+1) + " / " + checks;
     $("track").textContent = sampled.slice(0,turn+1).map(math.coord).join(" → ");
@@ -339,7 +368,11 @@ async function runRound() {
           " 格正常、" + (math.size - turn) + " 格未查。";
     }
   }
-  await pause(reducedMotion ? 30 : 490);
+  if (firstRoundComplete) await pause(reducedMotion ? 30 : 490);
+  else {
+    $("one-more").textContent = "揭晓";
+    await nextBeat(reducedMotion ? 30 : 650);
+  }
   finishRound(sickCount, checks, sampled, diseased, prediction);
 }
 
@@ -347,15 +380,23 @@ function simulateRounds() {
   if (!firstRoundComplete || phase === "draw") return;
   const { sickCount, checks, diseased } = getCase();
   const rounds = 200;
+  const trials = [];
   let hits = 0;
   for (let round = 0; round < rounds; round++) {
     const sample = math.sample(checks);
+    trials.push(sample);
     if (sample.some(index => diseased.has(index))) hits++;
   }
   const theoretical = asPercent(math.probability(sickCount, checks).chance);
   const result = $("simulation-result");
   result.textContent = "模拟频率 " + asPercent(hits / rounds) + "（" + hits + "/" + rounds + " 轮） · 理论 " + theoretical;
   result.hidden = false;
+  atlas.storeTrials(trials);
+  const open = document.createElement("button");
+  open.id = "review-trials";
+  open.textContent = "逐轮查看 ↓";
+  open.onclick = () => { atlas.showTrials(); $("atlas").scrollIntoView(); };
+  result.append(open);
 }
 
 // AI 辅助 · Codex。手选与随机抽样完全隔离，不改动上轮数据。
@@ -368,6 +409,7 @@ function proofState(active) {
   $("settings").hidden = active;
   $("calculation").hidden = active;
   $("try-proof").hidden = active;
+  $("jump-atlas").hidden = active;
   $("simulate").parentElement.hidden = active;
   for (const cell of cells) {
     cell.tile.disabled = !active;
@@ -425,8 +467,29 @@ function toTop() {
 }
 $("back").onclick = () => { $("teaching").open = false; toTop(); $("guide").focus({preventScroll:true}); };
 
+// AI 辅助 · Codex。二维码在生成展示包时编码，页面不请求外部接口。
+function showCode(open) {
+  $("scan").hidden=!open;
+  $("qr-toggle").setAttribute("aria-expanded",open);
+  experiment.classList.toggle("scanning",open);
+  $("prediction").hidden=open;
+  $("draw").parentElement.hidden=open;
+}
+$("qr-toggle").onclick=()=>{
+  showCode($("scan").hidden);
+  if (!$("scan").hidden) $("resume").focus({preventScroll:true});
+};
+$("resume").onclick=()=>{showCode(false); $("qr-toggle").focus({preventScroll:true})};
+document.addEventListener("keydown",e=>{
+  if (e.key==="Escape" && !$("scan").hidden) $("resume").click();
+});
 function resetExperiment() {
+  showCode(false);
   firstRoundComplete = false;
+  atlas.clear();
+  answers.forEach(b => b.removeAttribute("aria-pressed"));
+  $("diagnosis").hidden = true;
+  $("diagnosis").textContent = "";
   proofState(false);
   setPhase("guess");
   target = 90;
@@ -436,7 +499,7 @@ function resetExperiment() {
   for (const input of guessInputs) input.checked = false;
   clearMarkers();
   showBed(null);
-  for (const id of ["settings","progress","calculation","evidence","first-explanation","restart","simulate","simulation-result","value","try-proof"]) $(id).hidden = true;
+  for (const id of ["jump-atlas","pace","settings","progress","calculation","evidence","first-explanation","restart","simulate","simulation-result","value","try-proof"]) $(id).hidden = true;
   for (const id of ["proof-note","checks","combination","curve-context","guess-result","path-explanation","path-expression","round-feedback","simulation-result","value","track","message"]) $(id).replaceChildren();
   $("guess-result").removeAttribute("data-correct");
   for (const detail of document.querySelectorAll("details")) detail.open = false;
@@ -462,4 +525,3 @@ $("simulate").addEventListener("click", simulateRounds);
 $("restart").addEventListener("click", restartExperiment);
 $("guess-start").addEventListener("click", restartExperiment);
 resetExperiment();
-

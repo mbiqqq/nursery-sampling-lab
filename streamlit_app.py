@@ -20,9 +20,11 @@ st.html("""
 
 page = (ROOT / "index.html").read_text(encoding="utf-8")
 styles = (ROOT / "styles.css").read_text(encoding="utf-8")
-tray = b64encode((ROOT / "tray.webp").read_bytes()).decode("ascii")
-styles = styles.replace("url(tray.webp)", f"url(data:image/webp;base64,{tray})")
+for filename in ("tray.webp", "field.webp"):
+    data = b64encode((ROOT / filename).read_bytes()).decode("ascii")
+    styles = styles.replace(f"url({filename})", f"url(data:image/webp;base64,{data})")
 math_script = (ROOT / "math.js").read_text(encoding="utf-8")
+atlas_script = (ROOT / "atlas.js").read_text(encoding="utf-8")
 lab_script = (ROOT / "lab.js").read_text(encoding="utf-8")
 
 # An auto-sized iframe should track content height rather than its own viewport.
@@ -30,9 +32,9 @@ page = page.replace(
     '<link rel="stylesheet" href="styles.css">',
     f"<style>{styles}\nbody {{ min-height: 0; }} @media(min-width:1111px) {{.heading {{padding-right: 115px;}}}} @media(max-width:1110px) {{.heading {{margin-top:42px;}}}}</style>",
 )
-for source in ("math.js", "lab.js"):
+for source in ("math.js", "atlas.js", "lab.js"):
     page = page.replace(f'<script defer src="{source}"></script>', "")
 page = page.replace(
-    "</body>", f"<script>{math_script}</script><script>{lab_script}</script></body>",
+    "</body>", f"<script>{math_script}</script><script>{atlas_script}</script><script>{lab_script}</script></body>",
 )
 st.iframe(page, height="content", alt="苗床巡检与不放回抽样实验")

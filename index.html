@@ -7,6 +7,7 @@
 <title>苗床巡检记录本 · 不放回抽样</title>
 <link rel="stylesheet" href="styles.css">
 <script defer src="math.js"></script>
+<script defer src="atlas.js"></script>
 <script defer src="lab.js"></script>
 </head>
 <body>
@@ -16,10 +17,12 @@
     <h1><svg viewBox="0 0 52 48" aria-hidden="true"><path fill="#658342" d="M24 28Q3 28 2 6Q25 5 24 28M27 23Q27 2 50 2Q49 23 27 23"/><path fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" d="M10 13Q26 26 26 37V42M26 35Q26 23 42 9M8 44Q24 37 44 44"/></svg>苗床巡检记录本</h1>
     <p class="course">概率论与数理统计 <span>/</span> 不放回抽样</p>
     <nav>
+      <button id="qr-toggle" aria-expanded="false" aria-controls="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h6v6H3z M15 3h6v6h-6z M3 15h6v6H3z M14 14h3v4h-3z M21 13v4m-4 4h5M3 12h5m4-9v6"/></svg>扫码体验</button>
       <button id="restart" hidden>↺ 重新开始</button>
       <button id="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 4q5-2 10 1 5-3 10-1v16q-5-2-10 1-5-3-10-1zM12 5v16"/></svg>教学设计</button>
     </nav>
   </header>
+  <!-- AI 辅助 · ImageGen，农田与大豆植物插画 -->
   <div class="experiment" data-phase="guess">
     <!-- AI 辅助 · ImageGen 育苗盘插画，Codex 坐标、病株和顺序标记 -->
     <section class="record" aria-label="4 行 4 列的苗床">
@@ -35,9 +38,16 @@
       <ol class="route" aria-label="课堂步骤">
         <li><button id="guess-start" aria-label="猜，重新开始">猜</button></li><li>抽</li><li>算</li>
       </ol>
+      <section id="scan" hidden>
+        <h2>把苗床带到手机上</h2>
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAwwAAAMMCAAAAADbFH+nAAAgAElEQVR4AezBQYorWAwEwcz7H7oGr2sjRAv7Dy/C8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5PgzP83wYnuf5MDzP82F4nufD8DzPh+F5ng/D8zwfhud5Pgz35HeEPWlhRvZCk70wI78j3DPck98R9qSFGdkLTfbCjPyOcM9wT35H2JMWZmQvNNkLM/I7wj3DPfkdYU9amJG90GQvzMjvCPcM9+R3hD1pYUb2QpO9MCO/I9wz3JPfEfakhRnZC032woz8jnDPcE9+R9iTFmZkLzTZCzPyO8I9wz35HWFPWpiRvdBkL8zI7wj3DPfkd4Q9aWFG9kKTvTAjvyPcM9yT3xH2pIUZ2QtN9sKM/I5wz3BPfkfYkxZmZC802Qsz8jvCPcM9+R1hT1qYkb3QZC/MyO8I9wz35HeEPWlhRvZCk70wI78j3DPck98R9qSFGdkLTfbCjPyOcM9wT35H2JMWZmQvNNkLM/I7wj3DPfkdYU9amJG90GQvzMjvCPcM9+R3hD1pYUb2QpO9MCO/I9wz3JPfEfakhRnZC032woz8jnDPcE9+R9iTFmZkLzTZCzPyO8I9wz35HWFPWpiRvdBkL8zI7wj3DPekhXvSQpO98LdkJjRpoUkLTVq4Jy3cM9yTFu5JC032wt+SmdCkhSYtNGnhnrRwz3BPWrgnLTTZC39LZkKTFpq00KSFe9LCPcM9aeGetNBkL/wtmQlNWmjSQpMW7kkL9wz3pIV70kKTvfC3ZCY0aaFJC01auCct3DPckxbuSQtN9sLfkpnQpIUmLTRp4Z60cM9wT1q4Jy002Qt/S2ZCkxaatNCkhXvSwj3DPWnhnrTQZC/8LZkJTVpo0kKTFu5JC/cM96SFe9JCk73wt2QmNGmhSQtNWrgnLdwz3JMW7kkLTfbC35KZ0KSFJi00aeGetHDPcE9auCctNNkLf0tmQpMWmrTQpIV70sI9wz1p4Z600GQv/C2ZCU1aaNJCkxbuSQv3DPekhXvSQpO98LdkJjRpoUkLTVq4Jy3cM9yTFu5JC032wt+SmdCkhSYtNGnhnrRwz3BPWrgnLTTZC39LZkKTFpq00KSFe9LCPcM9aeGetNBkL/wtmQlNWmjSQpMW7kkL9wz3pIV70kKTvfC3ZCY0aaFJC01auCct3DPckxbuSQtN9sLfkpnQpIUmLTRp4Z60cM9wT1q4Jy002Qt/S2ZCkxaatNCkhXvSwj3DPWnhnrTQZC/8LZkJTVpo0kKTFu5JC/cM96SFJnuhSQtNWrgnLczITNiTFprshSYt3DPckxaa7IUmLTRp4Z60MCMzYU9aaLIXmrRwz3BPWmiyF5q00KSFe9LCjMyEPWmhyV5o0sI9wz1pocleaNJCkxbuSQszMhP2pIUme6FJC/cM96SFJnuhSQtNWrgnLczITNiTFprshSYt3DPckxaa7IUmLTRp4Z60MCMzYU9aaLIXmrRwz3BPWmiyF5q00KSFe9LCjMyEPWmhyV5o0sI9wz1pocleaNJCkxbuSQszMhP2pIUme6FJC/cM96SFJnuhSQtNWrgnLczITNiTFprshSYt3DPckxaa7IUmLTRp4Z60MCMzYU9aaLIXmrRwz3BPWmiyF5q00KSFe9LCjMyEPWmhyV5o0sI9wz1pocleaNJCkxbuSQszMhP2pIUme6FJC/cM96SFJnuhSQtNWrgnLczITNiTFprshSYt3DPckxaa7IUmLTRp4Z60MCMzYU9aaLIXmrRwz3BPWmiyF5q00KSFe9LCjMyEPWmhyV5o0sI9wz1pocleaNJCkxbuSQszMhP2pIUme6FJC/cM96SFJnuhSQtNWrgnLczITNiTFprshSYt3DPckxaa7IUmLTRp4Z60MCMzYU9aaLIXmrRwz3BPWmiyF5q00KSFe9LCjMyEPWmhyV5o0sI9wz1pocleaNJCkxbuSQszMhP2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQsz0sKMtNCkhT1pYU9aaLIXmrRwz3BPWmiyF5q0MCMtzEgLTVrYkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFJnuhSQtN9kKTmdBkJjRpYU9aaLIXmrRwz3BPWmiyF5q00GQvNJkJTWZCkxb2pIUme6FJC/cM96SFe9JCkxaatNBkJjT5jtCkhXvSwj3DPWnhnrTQpIUmLTSZCU2+IzRp4Z60cM9wT1q4Jy00aaFJC01mQpPvCE1auCct3DPckxbuSQtNWmjSQpOZ0OQ7QpMW7kkL9wz3pIV70kKTFpq00GQmNPmO0KSFe9LCPcM9aeGetNCkhSYtNJkJTb4jNGnhnrRwz3BPWrgnLTRpoUkLTWZCk+8ITVq4Jy3cM9yTFu5JC01aaNJCk5nQ5DtCkxbuSQv3DPekhXvSQpMWmrTQZCY0+Y7QpIV70sI9wz1p4Z600KSFJi00mQlNviM0aeGetHDPcE9auCctNGmhSQtNZkKT7whNWrgnLdwz3JMW7kkLTVpo0kKTmdDkO0KTFu5JC/cM96SFe9JCkxaatNBkJjT5jtCkhXvSwj3DPWnhnrTQpIUmLTSZCU2+IzRp4Z60cM9wT1q4Jy00aaFJC01mQpPvCE1auCct3DPckxbuSQtNWmjSQpOZ0OQ7QpMW7kkL9wz3pIV70kKTFpq00GQmNPmO0KSFe9LCPcM9aeGetNCkhSYtNJkJTb4jNGnhnrRwz3BPWrgnLTRpoUkLTWZCk+8ITVq4Jy3cM9yTFu5JC01aaNJCk5nQ5DtCkxbuSQv3DPfkd4QmLTRpoUkLTVpo0kKTFpq00OR3hHuGe/I7QpMWmrTQpIUmLTRpoUkLTVpo8jvCPcM9+R2hSQtNWmjSQpMWmrTQpIUmLTT5HeGe4Z78jtCkhSYtNGmhSQtNWmjSQpMWmvyOcM9wT35HaNJCkxaatNCkhSYtNGmhSQtNfke4Z7gnvyM0aaFJC01aaNJCkxaatNCkhSa/I9wz3JPfEZq00KSFJi00aaFJC01aaNJCk98R7hnuye8ITVpo0kKTFpq00KSFJi00aaHJ7wj3DPfkd4QmLTRpoUkLTVpo0kKTFpq00OR3hHuGe/I7QpMWmrTQpIUmLTRpoUkLTVpo8jvCPcM9+R2hSQtNWmjSQpMWmrTQpIUmLTT5HeGe4Z78jtCkhSYtNGmhSQtNWmjSQpMWmvyOcM9wT35HaNJCkxaatNCkhSYtNGmhSQtNfke4Z7gnvyM0aaFJC01aaNJCkxaatNCkhSa/I9wz3JPfEZq00KSFJi00aaFJC01aaNJCk98R7hnuye8ITVpo0kKTFpq00KSFJi00aaHJ7wj3DPfkd4QmLTRpoUkLTVpo0kKTFpq00OR3hHuGe/I7QpMWmrTQpIUmLTRpoUkLTVpo8jvCPcM9+R2hSQtNWmjSQpMWmrTQpIUmLTT5HeGe4Z78jtCkhSYtNGmhSQtNWmjSQpMWmvyOcM/wSAtNZsKetNBkJjRp4TE80kKTmbAnLTSZCU1aeAyPtNBkJuxJC01mQpMWHsMjLTSZCXvSQpOZ0KSFx/BIC01mwp600GQmNGnhMTzSQpOZsCctNJkJTVp4DI+00GQm7EkLTWZCkxYewyMtNJkJe9JCk5nQpIXH8EgLTWbCnrTQZCY0aeExPNJCk5mwJy00mQlNWngMj7TQZCbsSQtNZkKTFh7DIy00mQl70kKTmdCkhcfwSAtNZsKetNBkJjRp4TE80kKTmbAnLTSZCU1aeAyPtNBkJuxJC01mQpMWHsMjLTSZCXvSQpOZ0KSFx/BIC01mwp600GQmNGnhMTzSQpOZsCctNJkJTVp4DI+00GQm7EkLTWZCkxYewyMtNJkJe9JCk5nQpIXHcE9mQpMWZmQm7MleaDITmsyEGdkLTWbCdxjuyUxo0sKMzIQ92QtNZkKTmTAje6HJTPgOwz2ZCU1amJGZsCd7oclMaDITZmQvNJkJ32G4JzOhSQszMhP2ZC80mQlNZsKM7IUmM+E7DPdkJjRpYUZmwp7shSYzoclMmJG90GQmfIfhnsyEJi3MyEzYk73QZCY0mQkzsheazITvMNyTmdCkhRmZCXuyF5rMhCYzYUb2QpOZ8B2GezITmrQwIzNhT/ZCk5nQZCbMyF5oMhO+w3BPZkKTFmZkJuzJXmgyE5rMhBnZC01mwncY7slMaNLCjMyEPdkLTWZCk5kwI3uhyUz4DsM9mQlNWpiRmbAne6HJTGgyE2ZkLzSZCd9huCczoUkLMzIT9mQvNJkJTWbCjOyFJjPhOwz3ZCY0aWFGZsKe7IUmM6HJTJiRvdBkJnyH4Z7MhCYtzMhM2JO90GQmNJkJM7IXmsyE7zDck5nQpIUZmQl7sheazIQmM2FG9kKTmfAdhnsyE5q0MCMzYU/2QpOZ0GQmzMheaDITvsNwT2ZCkxZmZCbsyV5oMhOazIQZ2QtNZsJ3GO7JTGjSwozMhD3ZC01mQpOZMCN7oclM+A7DPZkJTVqYkZmwJ3uhyUxoMhNmZC80mQnfYbgnM6FJCzMyE/ZkLzSZCU1mwozshSYz4TsM/x6ZCU1aaNJCk5mwJy3syV6YkRZmpIV7hn+PzIQmLTRpoclM2JMW9mQvzEgLM9LCPcO/R2ZCkxaatNBkJuxJC3uyF2akhRlp4Z7h3yMzoUkLTVpoMhP2pIU92Qsz0sKMtHDP8O+RmdCkhSYtNJkJe9LCnuyFGWlhRlq4Z/j3yExo0kKTFprMhD1pYU/2woy0MCMt3DP8e2QmNGmhSQtNZsKetLAne2FGWpiRFu4Z/j0yE5q00KSFJjNhT1rYk70wIy3MSAv3DP8emQlNWmjSQpOZsCct7MlemJEWZqSFe4Z/j8yEJi00aaHJTNiTFvZkL8xICzPSwj3Dv0dmQpMWmrTQZCbsSQt7shdmpIUZaeGe4d8jM6FJC01aaDIT9qSFPdkLM9LCjLRwz/DvkZnQpIUmLTSZCXvSwp7shRlpYUZauGf498hMaNJCkxaazIQ9aWFP9sKMtDAjLdwz/HtkJjRpoUkLTWbCnrSwJ3thRlqYkRbuGf49MhOatNCkhSYzYU9a2JO9MCMtzEgL9wz/HpkJTVpo0kKTmbAnLezJXpiRFmakhXuGf4/MhCYtNGmhyUzYkxb2ZC/MSAsz0sI9w79HZkKTFpq00GQm7EkLe7IXZqSFGWnhnuHfIzOhSQtNWmgyE/akhT3ZCzPSwoy0cM/wHbIXZmQm7MlM2JMWZmQvNGmhyV74DsN3yF6YkZmwJzNhT1qYkb3QpIUme+E7DN8he2FGZsKezIQ9aWFG9kKTFprshe8wfIfshRmZCXsyE/akhRnZC01aaLIXvsPwHbIXZmQm7MlM2JMWZmQvNGmhyV74DsN3yF6YkZmwJzNhT1qYkb3QpIUme+E7DN8he2FGZsKezIQ9aWFG9kKTFprshe8wfIfshRmZCXsyE/akhRnZC01aaLIXvsPwHbIXZmQm7MlM2JMWZmQvNGmhyV74DsN3yF6YkZmwJzNhT1qYkb3QpIUme+E7DN8he2FGZsKezIQ9aWFG9kKTFprshe8wfIfshRmZCXsyE/akhRnZC01aaLIXvsPwHbIXZmQm7MlM2JMWZmQvNGmhyV74DsN3yF6YkZmwJzNhT1qYkb3QpIUme+E7DN8he2FGZsKezIQ9aWFG9kKTFprshe8wfIfshRmZCXsyE/akhRnZC01aaLIXvsPwHbIXZmQm7MlM2JMWZmQvNGmhyV74DsN3yF6YkZmwJzNhT1qYkb3QpIUme+E7DN8he2FGZsKezIQ9aWFG9kKTFprshe8wfIfshRmZCXsyE/akhRnZC01aaLIXvsPwO6SFe/LbwozshXsyE77D8DukhXvy28KM7IV7MhO+w/A7pIV78tvCjOyFezITvsPwO6SFe/LbwozshXsyE77D8DukhXvy28KM7IV7MhO+w/A7pIV78tvCjOyFezITvsPwO6SFe/LbwozshXsyE77D8DukhXvy28KM7IV7MhO+w/A7pIV78tvCjOyFezITvsPwO6SFe/LbwozshXsyE77D8DukhXvy28KM7IV7MhO+w/A7pIV78tvCjOyFezITvsPwO6SFe/LbwozshXsyE77D8DukhXvy28KM7IV7MhO+w/A7pIV78tvCjOyFezITvsPwO6SFe/LbwozshXsyE77D8DukhXvy28KM7IV7MhO+w/A7pIV78tvCjOyFezITvsPwO6SFe/LbwozshXsyE77D8DukhXvy28KM7IV7MhO+w3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsLfkhb2ZCY0aWFGZsKe7IUmLTSZCfcM92Qm/C1pYU9mQpMWZmQm7MleaNJCk5lwz3BPZsKMzIQ9aaFJC79DZsJjuCczYUZmwp600KSF3yEz4THck5kwIzNhT1po0sLvkJnwGO7JTJiRmbAnLTRp4XfITHgM92QmzMhM2JMWmrTwO2QmPIZ7MhNmZCbsSQtNWvgdMhMewz2ZCTMyE/akhSYt/A6ZCY/hnsyEGZkJe9JCkxZ+h8yEx3BPZsKMzIQ9aaFJC79DZsJjuCczYUZmwp600KSF3yEz4THck5kwIzNhT1po0sLvkJnwGO7JTJiRmbAnLTRp4XfITHgM92QmzMhM2JMWmrTwO2QmPIZ7MhNmZCbsSQtNWvgdMhMewz2ZCTMyE/akhSYt/A6ZCY/hnsyEGZkJe9JCkxZ+h8yEx3BPZsKMzIQ9aaFJC79DZsJjuCczYUZmwp600KSF3yEz4THck5kwIzNhT1po0sLvkJnwGO7JTJiRmbAnLTRp4XfITHgM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM/18yE2ZkJtyTFmakhSYzocnfCvcM92QmzEgLMzITZqSFJvdCk3uhSQtNWvgOwz2ZCTPSwozMhBlpocm90OReaNJCkxa+w3BPZsKMtDAjM2FGWmhyLzS5F5q00KSF7zDck5kwIy3MyEyYkRaa3AtN7oUmLTRp4TsM92QmzEgLMzITZqSFJvdCk3uhSQtNWvgOwz2ZCTPSwozMhBlpocm90OReaNJCkxa+w3BPZsKMtDAjM2FGWmhyLzS5F5q00KSF7zDck5kwIy3MyEyYkRaa3AtN7oUmLTRp4TsM92QmzEgLMzITZqSFJvdCk3uhSQtNWvgOwz2ZCTPSwozMhBlpocm90OReaNJCkxa+w3BPZsKMtDAjM2FGWmhyLzS5F5q00KSF7zDck5kwIy3MyEyYkRaa3AtN7oUmLTRp4TsM92QmzEgLMzITZqSFJvdCk3uhSQtNWvgOwz2ZCTPSwozMhBlpocm90OReaNJCkxa+w3BPZsKMtDAjM2FGWmhyLzS5F5q00KSF7zDck5kwIy3MyEyYkRaa3AtN7oUmLTRp4TsM92QmzEgLMzITZqSFJvdCk3uhSQtNWvgOwz2ZCTPSwozMhBlpocm90OReaNJCkxa+w3BPZsKMtDAjM2FGWmhyLzS5F5q00KSF7zDck5kwIy3MyEyYkRaa3AtN7oUmLTRp4TsM3yEzoUkLTVpoMhNmpIW/JS3MyExo0sKetPAdhu+QmdCkhSYtNJkJM9LC35IWZmQmNGlhT1r4DsN3yExo0kKTFprMhBlp4W9JCzMyE5q0sCctfIfhO2QmNGmhSQtNZsKMtPC3pIUZmQlNWtiTFr7D8B0yE5r/tQcHKRIDQQwEU/9/dC4+61I0LjwLHUGTFpq0MCMzocm7QpOZMCMtNDkXmnwj8o0wIy00aaFJCzMyE5q8KzSZCTPSQpNzock3It8IM9JCkxaatDAjM6HJu0KTmTAjLTQ5F5p8I/KNMCMtNGmhSQszMhOavCs0mQkz0kKTc6HJNyLfCDPSQpMWmrQwIzOhybtCk5kwIy00OReafCPyjTAjLTRpoUkLMzITmrwrNJkJM9JCk3OhyTci3wgz0kKTFpq0MCMzocm7QpOZMCMtNDkXmnwj8o0wIy00aaFJCzMyE5q8KzSZCTPSQpNzock3It8IM9JCkxaatDAjM6HJu0KTmTAjLTQ5F5p8I/KNMCMtNGmhSQszMs2ddTkAABhZSURBVBOavCs0mQkz0kKTc6HJNyLfCDPSQpMWmrQwIzOhybtCk5kwIy00OReafCPyjTAjLTRpoUkLMzITmrwrNJkJM9JCk3OhyTci3wgz0kKTFpq0MCMzocm7QpOZMCMtNDkXmnwj8o0wIy00aaFJCzMyE5q8KzSZCTPSQpNzock3It8IM9JCkxaatDAjM6HJu0KTmTAjLTQ5F5p8I/KNMCMtNGmhSQszMhOavCs0mQkz0kKTc6HJNyK/IzSZCU1aeJe0MCMzocm+MCMtNJkJTfZFfkdoMhOatPAuaWFGZkKTfWFGWmgyE5rsi/yO0GQmNGnhXdLCjMyEJvvCjLTQZCY02Rf5HaHJTGjSwrukhRmZCU32hRlpoclMaLIv8jtCk5nQpIV3SQszMhOa7Asz0kKTmdBkX+R3hCYzoUkL75IWZmQmNNkXZqSFJjOhyb7I7whNZkKTFt4lLczITGiyL8xIC01mQpN9kd8RmsyEJi28S1qYkZnQZF+YkRaazIQm+yK/IzSZCU1aeJe0MCMzocm+MCMtNJkJTfZFfkdoMhOatPAuaWFGZkKTfWFGWmgyE5rsi/yO0GQmNGnhXdLCjMyEJvvCjLTQZCY02Rf5HaHJTGjSwrukhRmZCU32hRlpoclMaLIv8jtCk5nQpIV3SQszMhOa7Asz0kKTmdBkX+R3hCYzoUkL75IWZmQmNNkXZqSFJjOhyb7I7whNZkKTFt4lLczITGiyL8xIC01mQpN9kd8RmsyEJi28S1qYkZnQZF+YkRaazIQm+yK/IzSZCU1aeJe0MCMzocm+MCMtNJkJTfZFfkdoMhOatPAuaWFGZkKTfWFGWmgyE5rsi/yO0GQmNGnhXdLCjMyEJvvCjLTQZCY02Rf5HaHJTGjSwrukhRmZCU32hRlpoclMaLIvsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Ivsi80aWFGZkKTFvZJC01aaNJCk3eFGZkJM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Iv8jtCk5nQ5BuhyblwTs6FJu8KM7Ivsi+8S2bCjLTQ5FyYkX1hn7TQ5HdE9oV3yUyYkRaanAszsi/skxaa/I7IvvAumQkz0kKTc2FG9oV90kKT3xHZF94lM2FGWmhyLszIvrBPWmjyOyL7wrtkJsxIC03OhRnZF/ZJC01+R2RfeJfMhBlpocm5MCP7wj5pocnviOwL75KZMCMtNDkXZmRf2CctNPkdkX3hXTITZqSFJufCjOwL+6SFJr8jsi+8S2bCjLTQ5FyYkX1hn7TQ5HdE9oV3yUyYkRaanAszsi/skxaa/I7IvvAumQkz0kKTc2FG9oV90kKT3xHZF94lM2FGWmhyLszIvrBPWmjyOyL7wrtkJsxIC03OhRnZF/ZJC01+R2RfeJfMhBlpocm5MCP7wj5pocnviOwL75KZMCMtNDkXZmRf2CctNPkdkX3hXTITZqSFJufCjOwL+6SFJr8jsi+8S2bCjLTQ5FyYkX1hn7TQ5HdE9oV3yUyYkRaanAszsi/skxaa/I7IvvAumQkz0kKTc2FG9oV90kKT3xHZF94lM2FGWmhyLszIvrBPWmjyOyJXaNLCjLQwIy3MSAszci40aeGc7ItcoUkLM9LCjLQwIy3MyLnQpIVzsi9yhSYtzEgLM9LCjLQwI+dCkxbOyb7IFZq0MCMtzEgLM9LCjJwLTVo4J/siV2jSwoy0MCMtzEgLM3IuNGnhnOyLXKFJCzPSwoy0MCMtzMi50KSFc7IvcoUmLcxICzPSwoy0MCPnQpMWzsm+yBWatDAjLcxICzPSwoycC01aOCf7Ildo0sKMtDAjLcxICzNyLjRp4Zzsi1yhSQsz0sKMtDAjLczIudCkhXOyL3KFJi3MSAsz0sKMtDAj50KTFs7JvsgVmrQwIy3MSAsz0sKMnAtNWjgn+yJXaNLCjLQwIy3MSAszci40aeGc7ItcoUkLM9LCjLQwIy3MyLnQpIVzsi9yhSYtzEgLM9LCjLQwI+dCkxbOyb7IFZq0MCMtzEgLM9LCjJwLTVo4J/siV2jSwoy0MCMtzEgLM3IuNGnhnOyLXKFJCzPSwoy0MCMtzMi50KSFc7IvcoUmLcxICzPSwoy0MCPnQpMWzsm+yBWatDAjLcxICzPSwoycC01aOCf7IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvvC75AWmrTQZCbMyEyYkRaatNCkhSYzock3IvtCk32hyUxoci68S86FJufCOWmhyb7IvtBkX2gyE5qcC++Sc6HJuXBOWmiyL7IvNNkXmsyEJufCu+RcaHIunJMWmuyL7AtN9oUmM6HJufAuOReanAvnpIUm+yL7QpN9oclMaHIuvEvOhSbnwjlpocm+yL7QZF9oMhOanAvvknOhyblwTlposi+yLzTZF5rMhCbnwrvkXGhyLpyTFprsi+wLTfaFJjOhybnwLjkXmpwL56SFJvsi+0KTfaHJTGhyLrxLzoUm58I5aaHJvsi+0GRfaDITmpwL75Jzocm5cE5aaLIvsi802ReazIQm58K75Fxoci6ckxaa7IvsC032hSYzocm58C45F5qcC+ekhSb7IvtCk32hyUxoci68S86FJufCOWmhyb7IvtBkX2gyE5qcC++Sc6HJuXBOWmiyL7IvNNkXmsyEJufCu+RcaHIunJMWmuyL7AtN9oUmM6HJufAuOReanAvnpIUm+yL7QpN9oclMaHIuvEvOhSbnwjlpocm+yL7QZF9oMhOanAvvknOhyblwTlposi+yLzTZF5rMhCbnwrvkXGhyLpyTFprsi+wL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" alt="苗床巡检记录本公网二维码">
+        <p>扫码联网打开实验，独立预测。答案仅保留在本机。</p>
+        <a href="https://nursery-sampling-lab.streamlit.app/" target="_blank" rel="noopener noreferrer">nursery-sampling-lab.streamlit.app</a>
+        <button id="resume" class="primary">返回预测</button>
+      </section>
       <fieldset class="prediction" id="prediction">
         <legend>病株占 <em>1/4</em>，查 4 格，<br>是否一定能查到？</legend>
-        <p>16 格里有 4 格病株。每次等可能地抽一格，<br class="wide">查过的格子不再查。</p>
+        <p>16 格豆苗里有 4 格病株。每次从剩下的格子里<br class="wide">随机查一格，查过的格子不再查。</p>
         <div class="options">
           <label><input type="radio" name="guess" value="certain"><span>一定</span></label>
           <label><input type="radio" name="guess" value="uncertain"><span>不一定</span></label>
@@ -46,7 +56,10 @@
       <div id="progress" hidden>
         <h2>正在巡检 <span id="counter"></span></h2>
         <p id="track" aria-live="polite"></p>
-        <p>黄标记录本轮查过的位置。下面的分数假设每次都没查到，用来推算漏检概率。</p>
+        <p>黄标是这一轮的实际落点。下面的算式假设每次抽到的都是正常苗。</p>
+      </div>
+      <div id="pace" hidden>
+        <button id="pause">暂停讲解</button><button id="one-more">下一格</button>
       </div>
       <div id="settings" hidden>
         <div class="conclusion" aria-live="polite">
@@ -56,7 +69,7 @@
         </div>
         <div id="first-explanation" hidden>
           <b id="guess-result"></b>
-          把 4 × 1/4 = 100% 当成命中率，错在重复计数。若前两次都查中，同一轮就被算了两次。
+          把 4 × 1/4 = 100% 当成命中率，错在重复计数。前两次都查中时，同一轮就被算了两次。
           <p>首轮正确结果 <b>1 − 12/16 × 11/15 × 10/14 × 9/13 ≈ 72.8%</b></p>
         </div>
         <div class="slider-row">
@@ -73,7 +86,10 @@
         <button class="secondary" id="simulate" hidden>模拟 200 轮</button>
       </div>
       <div id="simulation-result" role="status" hidden></div>
-      <button id="try-proof" hidden>动手找反例 <span>→</span></button>
+      <div class="links">
+        <button id="jump-atlas" hidden>拆解重复计数 <span>↓</span></button>
+        <button id="try-proof" hidden>动手找反例 <span>→</span></button>
+      </div>
       <!-- AI 辅助 · Codex，反例构造，与随机试验分开 -->
       <div id="proof" hidden>
         <small>反例实验 · 手动选格</small>
@@ -91,11 +107,40 @@
     </section>
   </div>
   <div id="evidence" hidden>
-    <!-- AI 辅助 · Codex，等可能样本点阵与组合计数 -->
-    <section class="section space">
-      <div><h2>把所有抽法摊开看</h2><p id="howmany"></p></div>
-      <canvas id="mosaic" role="img"></canvas>
-      <div class="keys"><b id="miss-count"></b><b id="hit-count"></b></div>
+    <!-- AI 辅助 · Codex，逐组枚举、重复计数演示与模拟留样 -->
+    <section id="atlas" aria-labelledby="atlas-title">
+      <div class="atlas-top">
+        <div><p class="kicker" id="scope"></p><h2 id="atlas-title">一轮查中两株，算几次？</h2></div>
+        <div class="sources"><button id="universe" aria-pressed="true">全部抽法</button><button id="trials" aria-pressed="false" hidden>模拟 200 轮</button></div>
+      </div>
+      <div class="atlas-grid">
+        <div class="atlas-field">
+          <div class="dot-summary"><span id="howmany"></span><button id="find-round">◎ 定位本轮</button></div>
+          <div class="dots-frame"><canvas id="mosaic" aria-label="抽法点阵" role="img"></canvas></div>
+          <div class="keys"><span id="miss-count"></span><span id="hit-count"></span><span id="multi-count"></span></div>
+          <div id="buckets" role="group" aria-label="按命中格数选取示例"></div>
+        </div>
+        <div class="inspect">
+          <div class="inspect-head"><button id="prev-group" aria-label="前一组">‹</button><b id="group-id"></b><button id="next-group" aria-label="后一组">›</button></div>
+          <input id="group-range" type="range" min="1" aria-label="查看第几组">
+          <div class="inspect-body">
+            <div id="mini" role="img"></div>
+            <div class="sample-notes">
+              <h3 id="picked"></h3>
+              <p id="picked-label"></p>
+              <div id="stamps" aria-hidden="true"></div>
+              <b id="round-tally"></b>
+            </div>
+          </div>
+          <p id="mini-caption">黄框为抽中格，红底为病株。</p>
+        </div>
+      </div>
+      <div class="ledger">
+        <div aria-live="polite"><p id="tally-label"></p><p id="tally-text"></p></div>
+        <button id="merge">合并重复计数</button>
+      </div>
+      <div id="duplicate-math" hidden></div>
+      <div class="ledger-note"><p id="identity"></p><button id="return-lab">回到苗床 ↑</button></div>
     </section>
     <!-- AI 辅助 · Codex，阈值挑战与交互柱状图 -->
     <section id="curve" class="section">
@@ -110,6 +155,14 @@
       </div>
       <p id="challenge" aria-live="polite"></p>
     </section>
+    <!-- AI 辅助 · Codex，迁移诊断，不改变主实验参数 -->
+    <section id="exit" class="section" aria-labelledby="exit-title">
+      <div><p class="kicker">离堂一问　/　换个情境</p>
+      <h2 id="exit-title">16 袋种子，4 袋受潮。随机抽 2 袋，不放回。</h2>
+      <p>至少抽到一袋受潮种子的概率，应该怎么算？</p></div>
+      <div class="answers"><button>2 × 4/16</button><button>1 − 12/16 × 12/16</button><button>1 − 12/16 × 11/15</button></div>
+      <p id="diagnosis" role="status" hidden></p>
+    </section>
     <details id="formula" class="section">
       <summary>公式与复算 · 从条件概率到组合数</summary>
       <p>16 格中有 K 格病株，随机查 n 格，轮内不放回。设 X 为查中的病株格数。至少查中一格与全部漏掉互为补事件。</p>
@@ -117,6 +170,8 @@
       <p id="combination" class="formula-line"></p>
       <p>查格顺序不影响结果。每组 n 格都有 n! 种顺序，所以各组等可能。C(m,r) = m! / [r! (m−r)!] 表示从 m 格中选 r 格的组合数，0! = 1。若 r &gt; m，则 C(m,r) = 0。</p>
       <p>若前 j 格都正常，下一格仍正常的条件概率是 (16−K−j)/(16−j)。按乘法公式，从 j=0 乘到 n−1 就是全漏概率。遇到零因子便停止。查 0 格时空积为 1。</p>
+      <p>点阵按查中格数分组。恰好命中 r 格的组数为 C(K,r) × C(16−K,n−r)。记这个数为 Nᵣ，按株计数的总和是 Σ rNᵣ，按组计数的总和是 Σ Nᵣ（只取 r ≥ 1）。因此每个命中 r 格的组多计了 r−1 次。</p>
+      <p>每一抽命中的边际概率都是 K/16。相加得到 nK/16，即一轮平均查中的格数。至少查中一次的概率则等于命中组数除以总组数。</p>
       <p>模拟频率 = 至少查中一格的轮数 ÷ 200。每轮重新从 16 格开始，频率会波动。比较目标时使用精确分数。</p>
     </details>
   </div>
@@ -124,14 +179,14 @@
   <details id="teaching" class="section">
     <summary>教学设计 · 古典概型与不放回抽样 · 8 分钟</summary>
     <p>《概率论与数理统计》条件概率与乘法公式课。面向学过组合数的大学生，以农业病株抽检为情境，突破把重叠事件概率直接相加的易错点。</p>
-    <p><b>1 分钟 · 猜</b>　投影首屏，让全班独立判断。请持“一定”观点的同学解释为什么。</p>
-    <p><b>2 分钟 · 抽</b>　逐格观察黄标。追问如果第一格是正常苗，第二格的分子、分母各变成多少。区分实际落点和假设全漏的计算。</p>
-    <p><b>3 分钟 · 算</b>　点“动手找反例”，选 4 格正常苗。返回后对照点阵，用全漏的抽法数复算。模拟 200 轮，讨论频率为何会波动。</p>
+    <p><b>1 分钟 · 猜</b>　投影首屏。可点“扫码体验”让学生联网打开各自的实验，或直接举手表决。请持“一定”观点的同学解释为什么。</p>
+    <p><b>2 分钟 · 抽</b>　逐格观察黄标，点“暂停讲解”后可手动推进。追问如果第一格是正常苗，第二格的分子、分母各变成多少。区分实际落点和假设全漏的计算。</p>
+    <p><b>3 分钟 · 算</b>　点“动手找反例”，选 4 格正常苗。返回后点“拆解重复计数”，选两格命中的例子，合并计数，再用全漏组数复算。模拟 200 轮，对比频率。</p>
     <p><b>2 分钟 · 用</b>　固定 4 格病株，选 90% 目标，点击柱子尝试用最少的格数达标。再换成 100%，解释两个方案为什么不同。</p>
-    <p><b>离堂检查</b>　改为查 2 格，请独立写出全漏的连乘式，并说明为什么不能把两次命中率相加。拖动滑块自查。</p>
+    <p><b>离堂检查</b>　换成抽两袋种子的情境，请学生选择算式，解释第二个分数的分子和分母为何同时减 1。</p>
     <p>模型假设每格一株、等可能抽取、查到病株一定能识别。只讨论虚拟苗床，实际田间还要考虑病害聚集和识别误差。</p>
     <button id="back">回到苗床 ↑</button>
   </details>
-  <footer><span>虚拟苗床 · 全部计算在本机完成</span><details id="tool-record"><summary>AI 辅助说明</summary><p>deepseek 为页面显示名。育苗盘插画由 OpenAI ImageGen 生成。界面、交互代码、公式讲解、教学设计与部署由 OpenAI Codex 辅助完成。设计探索使用 Product Design 和 Creative Production。各区源码附有标记。</p></details><span title="页面显示名，工具来源见 AI 辅助说明">deepseek</span></footer>
+  <footer><span>虚拟苗床 · 全部计算在本机完成</span><details id="tool-record"><summary>AI 辅助说明</summary><p>deepseek 为页面显示名。育苗盘与田野插画由 OpenAI ImageGen 生成。界面、交互代码、公式讲解、教学设计与部署由 OpenAI Codex 辅助完成。设计探索使用 Product Design 和 Creative Production。各区源码附有标记。</p></details><span title="页面显示名，工具来源见 AI 辅助说明">deepseek</span></footer>
 </main>
 </body></html>
