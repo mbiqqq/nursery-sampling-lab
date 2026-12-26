@@ -13,7 +13,8 @@ st.html("""
 [data-testid="stMainBlockContainer"] { padding: 0; max-width: none; }
 [data-testid="stAppViewContainer"] { background: #fbf8ef; }
 [data-testid="stHeader"] { background: transparent; pointer-events: none; }
-[data-testid="stHeader"] button { pointer-events: auto; }
+[data-testid="stHeader"] * { pointer-events: none !important; }
+[data-testid="stHeader"] :is(button, a, [role="button"]) { pointer-events: auto !important; }
 </style>
 """)
 
