@@ -1,6 +1,7 @@
 """Streamlit entry point for the existing nursery sampling lesson."""
 
 from pathlib import Path
+from base64 import b64encode
 
 import streamlit as st
 
@@ -10,7 +11,7 @@ st.set_page_config(page_title="苗床巡检记录本", layout="wide")
 st.html("""
 <style>
 [data-testid="stMainBlockContainer"] { padding: 0; max-width: none; }
-[data-testid="stAppViewContainer"] { background: #F7F9F4; }
+[data-testid="stAppViewContainer"] { background: #fbf8ef; }
 [data-testid="stHeader"] { background: transparent; pointer-events: none; }
 [data-testid="stHeader"] button { pointer-events: auto; }
 </style>
@@ -18,36 +19,19 @@ st.html("""
 
 page = (ROOT / "index.html").read_text(encoding="utf-8")
 styles = (ROOT / "styles.css").read_text(encoding="utf-8")
+tray = b64encode((ROOT / "tray.webp").read_bytes()).decode("ascii")
+styles = styles.replace("url(tray.webp)", f"url(data:image/webp;base64,{tray})")
 math_script = (ROOT / "math.js").read_text(encoding="utf-8")
 lab_script = (ROOT / "lab.js").read_text(encoding="utf-8")
 
 # An auto-sized iframe should track content height rather than its own viewport.
 page = page.replace(
     '<link rel="stylesheet" href="styles.css">',
-    f"<style>{styles}\nbody {{ min-height: 0; }}</style>",
+    f"<style>{styles}\nbody {{ min-height: 0; }} @media(min-width:1111px) {{.heading {{padding-right: 115px;}}}} @media(max-width:1110px) {{.heading {{margin-top:42px;}}}}</style>",
 )
 for source in ("math.js", "lab.js"):
     page = page.replace(f'<script defer src="{source}"></script>', "")
-page = page.replace('href="运行说明.md"', 'href="#tool-record"')
 page = page.replace(
-    "</footer>",
-    "</footer><details id='tool-record' class='section'><summary>工具记录</summary>"
-    "<p>网页、交互、教学文案及本次 Streamlit 部署适配由 OpenAI Codex（ChatGPT）辅助完成。</p></details>",
-)
-# Keep the visible scroll position consistent with the standalone page on reset.
-embedded_navigation = """
-<script>
-for (const id of ["restart", "guess-start"]) {
-  document.getElementById(id).addEventListener("click", () => {
-    document.getElementById("tool-record").open = false;
-    window.frameElement?.scrollIntoView({ block: "start" });
-  });
-}
-</script>
-"""
-page = page.replace(
-    "</body>",
-    f"<script>{math_script}</script><script>{lab_script}</script>"
-    f"{embedded_navigation}</body>",
+    "</body>", f"<script>{math_script}</script><script>{lab_script}</script></body>",
 )
 st.iframe(page, height="content", alt="苗床巡检与不放回抽样实验")

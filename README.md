@@ -1,20 +1,20 @@
 # 苗床巡检记录本
 
-这是《概率论与数理统计》的不放回抽样实验。首轮固定 16 格、4 格病株、查 4 格，先预测是否一定能查到，然后观看逐格查找并解释补事件。解锁后可调参数、模拟 200 轮及重新开始。
+[在线实验](https://nursery-sampling-lab.streamlit.app/) · 《概率论与数理统计》 · 不放回抽样与补事件
 
-## 本地运行
+16 格里有 4 格病株。随机查 4 格，一定能查到吗？先猜，再跟着黄标逐格抽样。手选一组全漏的反例，看看它在所有等可能的抽法中占多少。最后试试如何用最少的格数达到巡检目标。
 
-需要 Python 3.10 或更新版本。运行以下命令。
+## 离线教学
+
+完整下载并解压仓库，直接打开 index.html。实验使用本地 HTML、CSS、JavaScript 与 tray.webp，无需安装依赖，不需要网络。网页右上角可查看 8 分钟教学设计。详见 [运行说明](运行说明.md)。
+
+## Streamlit 入口
+
+使用 Python 3.10 或 3.12，安装 requirements.txt 中固定版本的 Streamlit。Community Cloud 入口为 main 分支的 streamlit_app.py，无需 Secrets。
 
     python -m pip install -r requirements.txt
     python -m streamlit run streamlit_app.py
 
-本目录的 index.html 也可直接用浏览器打开。在线入口会把原网页的样式与脚本送入 Streamlit iframe，计算均在访问者的浏览器执行。
+## 制作记录
 
-## Community Cloud 部署
-
-选择包含这些文件的 GitHub 仓库、main 分支和 streamlit_app.py。依赖见 requirements.txt，无需 Secrets。部署与更新由 Streamlit Community Cloud 管理。
-
-## 工具记录
-
-初始网页、交互与教学文案，以及 Streamlit 部署适配由 OpenAI Codex（ChatGPT）辅助完成。页面上的简短署名是显示文字。运行说明包含交互测试和上一轮回归记录。
+本项目为教学展示版本。OpenAI Codex 辅助页面、交互、教学文案和部署。设计探索使用 Product Design 与 Creative Production，育苗盘为 OpenAI ImageGen 生成的原创插画。工具说明见网页页脚和各区源码。

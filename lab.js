@@ -9,31 +9,25 @@ const guessInputs = [...document.querySelectorAll('input[name="guess"]')];
 const steps = [...document.querySelectorAll(".route li")];
 const board = $("bed");
 const cells = [];
-const sampleOrder = [2, 3, 6, 7, 8, 9, 12, 13, 0, 1, 4, 5, 10, 11, 14, 15];
+const sampleOrder = [2, 5, 11, 13, 8, 3, 12, 7, 0, 1, 4, 9, 10, 6, 14, 15];
 const countFormat = new Intl.NumberFormat("zh-CN");
 let phase = "guess";
 let firstRoundComplete = false;
 
-function addAxis(value) {
-  const axis = document.createElement("span");
-  axis.className = "axis";
-  axis.textContent = value;
-  axis.setAttribute("aria-hidden", "true");
-  board.append(axis);
-}
+const manual = new Set();
+let target = 90;
+const buttons = [...document.querySelectorAll(".targets button")];
+const experiment = document.querySelector(".experiment");
+const fmt = x => countFormat.format(x);
 
-addAxis("");
-for (let column = 1; column <= 4; column++) addAxis(column);
 for (const index of math.cells) {
-  if (index % 4 === 0) addAxis("ABCD"[index / 4]);
-  const tile = document.createElement("div");
+  const tile = document.createElement("button");
   tile.className = "cell";
-  tile.setAttribute("role", "img");
-  const coordinate = math.coord(index);
-  tile.innerHTML = '<span class="coord" aria-hidden="true">' + coordinate +
-    '</span><span class="leaf" aria-hidden="true"></span><span class="pin" aria-hidden="true" hidden></span>';
+  tile.disabled = true;
+  tile.innerHTML = '<span class="pin" aria-hidden="true" hidden></span>';
+  tile.onclick = () => pick(index);
   board.append(tile);
-  cells.push({ tile, coordinate, pin: tile.querySelector(".pin") });
+  cells.push({tile, coordinate: math.coord(index), pin: tile.firstElementChild});
 }
 
 function labelTile(cell, status) {
@@ -45,7 +39,12 @@ function setPhase(next) {
   phase = next;
   $("guess-start").disabled = next === "draw";
   $("restart").disabled = next === "draw";
-  document.querySelector(".experiment").dataset.phase = next;
+  experiment.dataset.phase = next;
+  const route = document.querySelector(".route");
+  const inHeader = next === "proof" || firstRoundComplete || next === "result";
+  const host = inHeader ? document.querySelector(".heading") : document.querySelector(".control");
+  if (route.parentElement !== host) host.insertBefore(route, inHeader ? host.querySelector("nav") : host.firstElementChild);
+  $("guide").disabled = next === "draw";
   const active = ["guess", "draw", "result"].indexOf(next);
   steps.forEach((step, i) => {
     if (i === active) step.setAttribute("aria-current", "step");
@@ -93,6 +92,7 @@ function updateInputs(locked) {
   for (const slider of [abnormal, budget]) {
     slider.setAttribute("aria-valuetext", slider.value + " 格");
     slider.disabled = locked;
+    slider.style.setProperty("--pct", (slider.value / 16 * 100) + "%");
   }
 }
 
@@ -104,7 +104,7 @@ function getCase() {
 
 function updatePrediction() {
   $("draw").disabled = !selectedPrediction();
-  $("message").textContent = "已记录你的判断。开始后会逐格显示查找顺序。";
+
 }
 
 function markPoint(index, turn, diseased) {
@@ -126,24 +126,80 @@ function pushFactor(text, animate = false) {
   }
   const factor = document.createElement("b");
   factor.className = animate ? "factor new" : "factor";
-  factor.textContent = text;
+  factor.setAttribute("aria-label",text);
+  for (const part of text.split("/")) {
+    const digit = document.createElement("span");
+    digit.textContent = part;
+    factor.append(digit);
+  }
   expression.append(factor);
 }
 
-function showCurve(abnormalCount, inspections, value) {
-  const chart = $("chart");
-  const bars = [];
-  for (let n = 0; n <= math.size; n++) {
-    const bar = document.createElement("div");
-    bar.className = "bar";
-    bar.classList.toggle("current", n === inspections);
-    bar.style.height = (math.probability(abnormalCount, n).chance * 100) + "%";
-    bars.push(bar);
+// AI 辅助 · Codex。柱子的高度由精确概率决定，达标与否用整数比较。
+const bars = Array.from({length:17}, (_,n) => {
+  const button = document.createElement("button");
+  button.className = "bar";
+  button.innerHTML = "<i></i><span>" + n + "</span>";
+  button.onclick = () => {
+    if (phase !== "result") return;
+    budget.value = n;
+    handleParameterChange();
+  };
+  $("chart").append(button);
+  return button;
+});
+function showCurve(k,n,value) {
+  buttons.forEach(btn => btn.setAttribute("aria-pressed",parseInt(btn.textContent) === target));
+  const reached = m => {
+    const {total,missed} = math.probability(k,m);
+    return 100*(total-missed) >= target*total;
+  };
+  bars.forEach((bar,m) => {
+    const p = math.probability(k,m).chance;
+    bar.firstElementChild.style.height = (100*p) + "%";
+    bar.setAttribute("aria-pressed",n===m);
+    bar.title = "查 " + m + " 格，" + asPercent(p);
+    bar.setAttribute("aria-label",bar.title);
+  });
+  $("curve-context").textContent = "固定 " + k + " 格病株，点柱子调整查几格。找到刚好达到目标的最小格数。";
+  $("chart").style.setProperty("--target",target+"%");
+  const lead = "查 " + n + " 格，理论概率 " + value + "。";
+  $("challenge").textContent = lead + (k===0 ? "没有病株，任何查法都无法达标。"
+    : !reached(n) ? "还不到 " + target + "%，试试多查一格。"
+    : reached(n-1) ? "已经达标，但还能少查。试试左边的柱子。"
+    : "这是最少格数！少查一格只有 " + asPercent(math.probability(k,n-1).chance) + "。");
+}
+buttons.forEach(btn => btn.onclick = () => {
+  target = parseInt(btn.textContent);
+  const {sickCount,checks} = getCase();
+  showCurve(sickCount,checks,$("value").textContent);
+});
+
+// 每个点代表一组等可能的无序样本，按全漏、命中分组排列。
+function showSpace({total,missed},n) {
+  const canvas = $("mosaic");
+  const cols = Math.ceil(Math.sqrt(total * (innerWidth < 760 ? 4 : 8)));
+  const rows = Math.ceil(total/cols);
+  const d = Math.max(8, Math.ceil(1300/cols));
+  canvas.width = cols*d;
+  canvas.height = rows*d;
+  const ctx = canvas.getContext("2d");
+  for (let i=0;i<total;i++) {
+    if (i===0 || i===missed) {
+      if (i) ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = i<missed ? "#c88028" : "#346144";
+    }
+    const x=(i%cols+.5)*d, y=(Math.floor(i/cols)+.5)*d;
+    ctx.moveTo(x+.38*d,y);
+    ctx.arc(x,y,.38*d,0,Math.PI*2);
   }
-  chart.replaceChildren(...bars);
-  chart.setAttribute("aria-label", "病株固定为 " + abnormalCount + " 格，查 0 至 16 格的理论命中率。当前查 " + inspections + " 格，命中率 " + value + "。");
-  $("curve-context").textContent = "固定 " + abnormalCount + " 格病株 · 深色柱为当前查的格数";
-  $("curve").hidden = false;
+  ctx.fill();
+  canvas.style.width = Math.min(100,cols*3) + "%";
+  $("howmany").textContent = "查 " + n + " 格，共 " + fmt(total) + " 种。每点一种，不计顺序。";
+  $("miss-count").textContent = fmt(missed) + " 种全漏";
+  $("hit-count").textContent = fmt(total-missed) + " 种至少查中一格";
+  canvas.setAttribute("aria-label", $("howmany").textContent + $("miss-count").textContent + "，" + $("hit-count").textContent);
 }
 
 function missFactors(sickCount, checks) {
@@ -159,7 +215,7 @@ function renderTheory(sickCount, checks) {
   const value = asPercent(exact.chance);
   $("value").textContent = value;
   $("value").hidden = false;
-  $("message").textContent = "理论命中率 = 1 − 全漏概率";
+  $("message").textContent = "1 − 全漏概率（" + asPercent(exact.missed / exact.total) + "）";
 
   const factors = missFactors(sickCount, checks);
   $("path-expression").replaceChildren();
@@ -182,9 +238,11 @@ function renderTheory(sickCount, checks) {
   } else {
     $("path-explanation").textContent = "前面每查掉一格正常苗，正常格数和未查格数各减 1。";
   }
-  $("combination").textContent = "1 − C(" + normal + "," + checks + ") / C(" + math.size + "," + checks + ") = 1 − " + countFormat.format(exact.missed) + "/" + countFormat.format(exact.total);
+  $("combination").textContent = "P(X ≥ 1) = 1 − C(" + normal + "," + checks + ") / C(" + math.size + "," + checks + ") = 1 − " + countFormat.format(exact.missed) + "/" + countFormat.format(exact.total);
   $("calculation").hidden = false;
-  $("formula").hidden = false;
+  $("evidence").hidden = false;
+  $("try-proof").hidden = checks===0;
+  showSpace(exact,checks);
   showCurve(sickCount, checks, value);
 }
 
@@ -196,15 +254,21 @@ function handleParameterChange() {
   $("simulation-result").hidden = true;
   $("first-explanation").hidden = true;
   showBed(diseased);
-  $("bed-status").textContent = "探索模式 · 深红格为病株";
+  $("bed-status").textContent = "红色标记为病株 · 拖动滑块探索";
   updateInputs(false);
   renderTheory(sickCount, checks);
 }
 
 function finishRound(sickCount, checks, sampled, diseased, prediction) {
+  for (const cell of cells) cell.pin.classList.remove("landing");
   setPhase("result");
+  $("progress").hidden = true;
+  $("settings").hidden = false;
+  $("evidence").inert = false;
+  $("calculation").hidden = false;
+  $("try-proof").hidden = checks===0;
   showBed(diseased);
-  $("bed-status").textContent = "已揭晓 · 深红格为病株，黄标为查找顺序";
+  $("bed-status").textContent = "红标为病株 · 黄标为顺序";
   const found = sampled.filter(index => diseased.has(index)).length;
   $("round-feedback").textContent = found ? "这轮实际查中 " + found + " 格。" : "这轮实际没查中。";
   $("round-feedback").hidden = false;
@@ -215,11 +279,11 @@ function finishRound(sickCount, checks, sampled, diseased, prediction) {
     const feedback = $("guess-result");
     feedback.dataset.correct = String(correct);
     feedback.textContent = correct ? "猜对了" : "猜错了";
-    $("message").textContent = feedback.textContent + "。查 4 格，也可能一格都没查中。";
+
     $("first-explanation").hidden = false;
     $("simulate").hidden = false;
     $("restart").hidden = false;
-    $("setting-title").textContent = "探索设置";
+
   }
   updateInputs(false);
   $("simulate").disabled = false;
@@ -240,6 +304,11 @@ async function runRound() {
   const interval = reducedMotion ? 130 : checks <= 6 ? 690 : 340;
 
   setPhase("draw");
+  $("evidence").inert = true;
+  $("try-proof").hidden = true;
+  $("progress").hidden = firstRoundComplete;
+  $("counter").textContent = "0 / " + checks;
+  $("track").textContent = "从 16 格中随机选取……";
   clearMarkers();
   showBed(firstRoundComplete ? diseased : null);
   updateInputs(true);
@@ -251,15 +320,17 @@ async function runRound() {
     $("prediction").hidden = true;
     $("calculation").hidden = false;
     $("path-expression").replaceChildren();
-    $("message").textContent = "每一格都从尚未查过的位置中等可能选出。";
+
     $("path-explanation").textContent = "假如前面都没查中，正常格和未查格各减 1。";
   }
-  if (matchMedia("(max-width: 740px)").matches) board.scrollIntoView({ block: "start" });
+  if (innerWidth <= 800) experiment.scrollIntoView({ block: "start" });
 
   if (!firstRoundComplete && checks === 0) pushFactor("1");
   for (const [turn, point] of sampled.entries()) {
     await pause(interval);
     markPoint(point, turn + 1, firstRoundComplete ? diseased : null);
+    $("counter").textContent = (turn+1) + " / " + checks;
+    $("track").textContent = sampled.slice(0,turn+1).map(math.coord).join(" → ");
     if (turn < factors.length) {
       pushFactor(factors[turn], true);
       $("path-explanation").textContent = turn === normal
@@ -287,29 +358,91 @@ function simulateRounds() {
   result.hidden = false;
 }
 
+// AI 辅助 · Codex。手选与随机抽样完全隔离，不改动上轮数据。
+function proofState(active) {
+  manual.clear();
+  setPhase(active ? "proof" : "result");
+  $("proof").hidden = !active;
+  $("simulation-result").hidden = active || !$("simulation-result").textContent;
+  $("evidence").hidden = active;
+  $("settings").hidden = active;
+  $("calculation").hidden = active;
+  $("try-proof").hidden = active;
+  $("simulate").parentElement.hidden = active;
+  for (const cell of cells) {
+    cell.tile.disabled = !active;
+    cell.tile.removeAttribute("aria-pressed");
+  }
+  if (active) {
+    $("proof-n").textContent = budget.value;
+    renderProof();
+  }
+}
+function pick(index) {
+  if (phase !== "proof") return;
+  if (manual.has(index)) manual.delete(index);
+  else if (manual.size < Number(budget.value)) manual.add(index);
+  renderProof();
+}
+function renderProof() {
+  const {checks,diseased,sickCount} = getCase();
+  const wrong = [...manual].filter(i => diseased.has(i)).length;
+  const normal = 16-sickCount;
+  const possible = checks<=normal;
+  cells.forEach(({tile,coordinate},i) => {
+    tile.setAttribute("aria-pressed",manual.has(i));
+    tile.setAttribute("aria-label",coordinate + (diseased.has(i) ? "，病株" : "，正常"));
+  });
+  $("checks").innerHTML = Array.from({length:checks},(_,i)=>i<manual.size ? "<i>✓</i>" : "<i></i>").join("");
+  $("clear-proof").disabled = manual.size===0;
+  const note = $("proof-note");
+  note.dataset.success = String(!wrong && manual.size===checks);
+  note.textContent = wrong ? "选中了 " + wrong + " 格病株。点带“病”字的已选格取消，换一格试试。"
+    : manual.size === checks ? "反例成立！" + [...manual].map(math.coord).join("、") + " 都是正常苗。只需这一组，就能否定“一定查到”。"
+    : !possible && manual.size===normal ? "正常格只有 " + normal + " 格，已用尽。查 " + checks + " 格必然命中，找不到反例。"
+    : "已经选中 " + manual.size + " 格正常苗，还需选 " + (checks-manual.size) + " 格。";
+}
+$("try-proof").onclick = () => {
+  proofState(true);
+  experiment.scrollIntoView();
+  cells[0].tile.focus({preventScroll:true});
+};
+$("clear-proof").onclick = () => { manual.clear(); renderProof(); };
+$("exit-proof").onclick = () => {
+  proofState(false);
+  showBed(getCase().diseased);
+  $("try-proof").focus({preventScroll:true});
+  toTop();
+};
+$("guide").onclick = () => {
+  $("teaching").open = true;
+  $("teaching").scrollIntoView();
+  $("teaching").querySelector("summary").focus({preventScroll:true});
+};
+function toTop() {
+  window.scrollTo(0,0);
+  window.frameElement?.scrollIntoView({block:"start"});
+}
+$("back").onclick = () => { $("teaching").open = false; toTop(); $("guide").focus({preventScroll:true}); };
+
 function resetExperiment() {
   firstRoundComplete = false;
+  proofState(false);
   setPhase("guess");
+  target = 90;
   abnormal.value = "4";
   budget.value = "4";
   updateInputs(true);
   for (const input of guessInputs) input.checked = false;
   clearMarkers();
   showBed(null);
-  for (const id of ["calculation", "curve", "first-explanation", "formula", "restart", "simulate", "simulation-result", "value"]) {
-    $(id).hidden = true;
-  }
-  for (const id of ["chart", "combination", "curve-context", "guess-result", "path-explanation", "path-expression", "round-feedback", "simulation-result", "value"]) {
-    $(id).replaceChildren();
-  }
-  $("chart").removeAttribute("aria-label");
+  for (const id of ["settings","progress","calculation","evidence","first-explanation","restart","simulate","simulation-result","value","try-proof"]) $(id).hidden = true;
+  for (const id of ["proof-note","checks","combination","curve-context","guess-result","path-explanation","path-expression","round-feedback","simulation-result","value","track","message"]) $(id).replaceChildren();
   $("guess-result").removeAttribute("data-correct");
-  $("formula").open = false;
+  for (const detail of document.querySelectorAll("details")) detail.open = false;
   $("prediction").hidden = false;
-  $("bed-status").textContent = "病株位置已盖住";
-  $("setting-title").textContent = "本轮巡检";
-  $("message").textContent = "首轮固定 4 格病株，查 4 格。先在苗床下方作答。";
-  $("draw").textContent = "开始查";
+  $("bed-status").textContent = "4 × 4 苗床　·　病株位置已隐藏";
+  $("draw").textContent = "开始巡检";
   $("draw").disabled = true;
   $("simulate").disabled = true;
 }
@@ -318,7 +451,7 @@ function restartExperiment() {
   if (phase === "draw") return;
   resetExperiment();
   guessInputs[0].focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  toTop();
 }
 
 for (const input of guessInputs) input.addEventListener("change", updatePrediction);
@@ -329,3 +462,4 @@ $("simulate").addEventListener("click", simulateRounds);
 $("restart").addEventListener("click", restartExperiment);
 $("guess-start").addEventListener("click", restartExperiment);
 resetExperiment();
+
