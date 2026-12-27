@@ -20,7 +20,7 @@ st.html("""
 
 page = (ROOT / "index.html").read_text(encoding="utf-8")
 styles = (ROOT / "styles.css").read_text(encoding="utf-8")
-for filename in ("tray.webp", "field.webp"):
+for filename in ("tray.webp", "field.webp", "glass.webp"):
     data = b64encode((ROOT / filename).read_bytes()).decode("ascii")
     styles = styles.replace(f"url({filename})", f"url(data:image/webp;base64,{data})")
 math_script = (ROOT / "math.js").read_text(encoding="utf-8")

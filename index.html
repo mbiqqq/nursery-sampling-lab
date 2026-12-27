@@ -14,7 +14,7 @@
 <main class="sheet">
   <!-- AI 辅助 · Codex，课程导入、教学流程与图标 -->
   <header class="heading">
-    <h1><svg viewBox="0 0 52 48" aria-hidden="true"><path fill="#658342" d="M24 28Q3 28 2 6Q25 5 24 28M27 23Q27 2 50 2Q49 23 27 23"/><path fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" d="M10 13Q26 26 26 37V42M26 35Q26 23 42 9M8 44Q24 37 44 44"/></svg>苗床巡检记录本</h1>
+    <h1><svg viewBox="0 0 52 48" aria-hidden="true"><path fill="#658342" d="M24 28Q3 28 2 6Q25 5 24 28M27 23Q27 2 50 2Q49 23 27 23"/><path fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" d="M10 13Q26 26 26 37V42M26 35Q26 23 42 9M8 44Q24 37 44 44"/></svg>苗床巡检</h1>
     <p class="course">概率论与数理统计 <span>/</span> 不放回抽样</p>
     <nav>
       <button id="qr-toggle" aria-expanded="false" aria-controls="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h6v6H3z M15 3h6v6h-6z M3 15h6v6H3z M14 14h3v4h-3z M21 13v4m-4 4h5M3 12h5m4-9v6"/></svg>扫码体验</button>
@@ -22,7 +22,7 @@
       <button id="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 4q5-2 10 1 5-3 10-1v16q-5-2-10 1-5-3-10-1zM12 5v16"/></svg>教学设计</button>
     </nav>
   </header>
-  <!-- AI 辅助 · ImageGen，农田与大豆植物插画 -->
+  <!-- AI 辅助 · ImageGen，玻璃温室与育苗盘插画 -->
   <div class="experiment" data-phase="guess">
     <!-- AI 辅助 · ImageGen 育苗盘插画，Codex 坐标、病株和顺序标记 -->
     <section class="record" aria-label="4 行 4 列的苗床">
@@ -46,8 +46,9 @@
         <button id="resume" class="primary">返回预测</button>
       </section>
       <fieldset class="prediction" id="prediction">
-        <legend>病株占 <em>1/4</em>，查 4 格，<br>是否一定能查到？</legend>
-        <p>16 格豆苗里有 4 格病株。每次从剩下的格子里<br class="wide">随机查一格，查过的格子不再查。</p>
+        <legend>只查<em>四格</em>，<br>一定能找到病株吗？</legend>
+        <p>16 格里有 4 格病株，占 1/4，位置已随机确定。<br><span id="how-pick">点选四格，再预测。也可以让系统随机抽。</span></p>
+        <div class="choices"><div id="slots" role="status"></div><button id="reroll" aria-label="随机选四格">随机选</button><button id="erase" aria-label="清空选格">↺</button></div>
         <div class="options">
           <label><input type="radio" name="guess" value="certain"><span>一定</span></label>
           <label><input type="radio" name="guess" value="uncertain"><span>不一定</span></label>
@@ -56,7 +57,7 @@
       <div id="progress" hidden>
         <h2>正在巡检 <span id="counter"></span></h2>
         <p id="track" aria-live="polite"></p>
-        <p>黄标是这一轮的实际落点。下面的算式假设每次抽到的都是正常苗。</p>
+        <p>橙色编号是这一轮的实际落点。下面的算式假设每次抽到的都是正常苗。</p>
       </div>
       <div id="pace" hidden>
         <button id="pause">暂停讲解</button><button id="one-more">下一格</button>
@@ -87,6 +88,7 @@
       </div>
       <div id="simulation-result" role="status" hidden></div>
       <div class="links">
+        <button id="twin-link" hidden>同样四格，两种结局 ↓</button>
         <button id="jump-atlas" hidden>拆解重复计数 <span>↓</span></button>
         <button id="try-proof" hidden>动手找反例 <span>→</span></button>
       </div>
@@ -107,6 +109,26 @@
     </section>
   </div>
   <div id="evidence" hidden>
+    <!-- AI 辅助 · Codex，固定检查位置后构造两种病株布局 -->
+    <section id="twins" hidden aria-labelledby="twin-title">
+      <div class="duo-head"><div><p class="kicker">反例实验　/　固定你的巡检位置</p>
+      <h2 id="twin-title">同样四格，<span>两种结局</span></h2></div>
+      <button id="to-bed">回到苗床 ↑</button></div>
+      <p id="twin-intro"></p>
+      <div class="duo">
+        <figure><figcaption>本轮实测 <b id="actual-count"></b></figcaption><div id="actual" class="twin-bed" role="img"></div></figure>
+        <div class="swap-symbol" aria-hidden="true">⇄</div>
+        <figure><figcaption>你构造的苗床 <b id="other-count"></b></figcaption><div id="other" class="twin-bed"></div></figure>
+        <div class="swap-instructions">
+          <h3 id="swap-task"></h3>
+          <p>点选第二盘的一格病株和一格正常苗，交换位置。两盘始终各有 4 格病株。</p>
+          <p id="swap-note" role="status"></p>
+          <div class="swap-actions"><button id="solve">演示另一种结局</button><button id="restore">复原</button></div>
+        </div>
+      </div>
+      <div class="duo-foot"><p>同样的 4 个位置，对应 1,820 种等可能的病株布局。其中 495 种完全避开这 4 格。</p>
+      <button id="see-counts">固定病株，换抽法 ↓</button></div>
+    </section>
     <!-- AI 辅助 · Codex，逐组枚举、重复计数演示与模拟留样 -->
     <section id="atlas" aria-labelledby="atlas-title">
       <div class="atlas-top">
@@ -168,7 +190,8 @@
       <p>16 格中有 K 格病株，随机查 n 格，轮内不放回。设 X 为查中的病株格数。至少查中一格与全部漏掉互为补事件。</p>
       <p class="formula-line">P(X ≥ 1) = 1 − P(X = 0) = 1 − C(16 − K, n) / C(16, n)</p>
       <p id="combination" class="formula-line"></p>
-      <p>查格顺序不影响结果。每组 n 格都有 n! 种顺序，所以各组等可能。C(m,r) = m! / [r! (m−r)!] 表示从 m 格中选 r 格的组合数，0! = 1。若 r &gt; m，则 C(m,r) = 0。</p>
+      <p>查格顺序不影响结果。首轮先从 16 格中等可能地确定 4 格病株，学生在未知布局时选定 4 格。固定任意四格，全漏的布局数为 C(12,4)。反过来固定病株，随机抽四格，答案相同。之后使用固定布局随机抽样。</p>
+      <p>每组 n 格都有 n! 种顺序，所以各组等可能。C(m,r) = m! / [r! (m−r)!] 表示从 m 格中选 r 格的组合数，0! = 1。若 r &gt; m，则 C(m,r) = 0。</p>
       <p>若前 j 格都正常，下一格仍正常的条件概率是 (16−K−j)/(16−j)。按乘法公式，从 j=0 乘到 n−1 就是全漏概率。遇到零因子便停止。查 0 格时空积为 1。</p>
       <p>点阵按查中格数分组。恰好命中 r 格的组数为 C(K,r) × C(16−K,n−r)。记这个数为 Nᵣ，按株计数的总和是 Σ rNᵣ，按组计数的总和是 Σ Nᵣ（只取 r ≥ 1）。因此每个命中 r 格的组多计了 r−1 次。</p>
       <p>每一抽命中的边际概率都是 K/16。相加得到 nK/16，即一轮平均查中的格数。至少查中一次的概率则等于命中组数除以总组数。</p>
@@ -180,13 +203,13 @@
     <summary>教学设计 · 古典概型与不放回抽样 · 8 分钟</summary>
     <p>《概率论与数理统计》条件概率与乘法公式课。面向学过组合数的大学生，以农业病株抽检为情境，突破把重叠事件概率直接相加的易错点。</p>
     <p><b>1 分钟 · 猜</b>　投影首屏。可点“扫码体验”让学生联网打开各自的实验，或直接举手表决。请持“一定”观点的同学解释为什么。</p>
-    <p><b>2 分钟 · 抽</b>　逐格观察黄标，点“暂停讲解”后可手动推进。追问如果第一格是正常苗，第二格的分子、分母各变成多少。区分实际落点和假设全漏的计算。</p>
-    <p><b>3 分钟 · 算</b>　点“动手找反例”，选 4 格正常苗。返回后点“拆解重复计数”，选两格命中的例子，合并计数，再用全漏组数复算。模拟 200 轮，对比频率。</p>
+    <p><b>2 分钟 · 抽</b>　逐格观察橙色编号，点“暂停讲解”后可手动推进。追问如果第一格是正常苗，第二格的分子、分母各变成多少。区分实际落点和假设全漏的计算。</p>
+    <p><b>3 分钟 · 算</b>　点“同样四格，两种结局”，固定检查位置并交换病株，让另一盘结果相反。再点“固定病株，换抽法”，选两格命中的例子，合并计数，再用全漏组数复算。模拟 200 轮，对比频率。</p>
     <p><b>2 分钟 · 用</b>　固定 4 格病株，选 90% 目标，点击柱子尝试用最少的格数达标。再换成 100%，解释两个方案为什么不同。</p>
     <p><b>离堂检查</b>　换成抽两袋种子的情境，请学生选择算式，解释第二个分数的分子和分母为何同时减 1。</p>
     <p>模型假设每格一株、等可能抽取、查到病株一定能识别。只讨论虚拟苗床，实际田间还要考虑病害聚集和识别误差。</p>
     <button id="back">回到苗床 ↑</button>
   </details>
-  <footer><span>虚拟苗床 · 全部计算在本机完成</span><details id="tool-record"><summary>AI 辅助说明</summary><p>deepseek 为页面显示名。育苗盘与田野插画由 OpenAI ImageGen 生成。界面、交互代码、公式讲解、教学设计与部署由 OpenAI Codex 辅助完成。设计探索使用 Product Design 和 Creative Production。各区源码附有标记。</p></details><span title="页面显示名，工具来源见 AI 辅助说明">deepseek</span></footer>
+  <footer><span>虚拟苗床 · 全部计算在本机完成</span><details id="tool-record"><summary>AI 辅助说明</summary><p>deepseek 为页面显示名。玻璃温室和育苗盘插画由 OpenAI ImageGen 生成。界面、交互代码、公式讲解、教学设计与部署由 OpenAI Codex 辅助完成。设计探索使用 Product Design 和 Creative Production。各区源码附有标记。</p></details><span title="页面显示名，工具来源见 AI 辅助说明">deepseek</span></footer>
 </main>
 </body></html>
