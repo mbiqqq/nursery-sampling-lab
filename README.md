@@ -17,4 +17,4 @@
 
 ## 制作记录
 
-本项目为教学展示版本。OpenAI Codex 辅助页面、交互、教学文案和部署。设计探索使用 Product Design 与 Creative Production，温室、育苗盘及田野为 OpenAI ImageGen 生成的原创插画。工具说明见网页页脚和各区源码。
+本项目为教学展示版本。OpenAI Codex 辅助页面、交互、教学文案和部署。设计探索使用 Product Design 与 Creative Production，温室、育苗盘及田野为 OpenAI ImageGen 生成的原创插画。工具说明见运行说明与各区源码。
