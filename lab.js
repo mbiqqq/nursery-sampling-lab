@@ -85,7 +85,7 @@ function renderPicks(){
     return b;
   }));
   $("erase").disabled=!picks.length;
-  $("how-pick").textContent=picks.length===4?"已选四格。再点可取消，选新格会替换最后一格。":picks.length?"再选 "+(4-picks.length)+" 格，点已选格可取消。":"点选四格，再预测。也可以让系统随机抽。";
+  $("how-pick").textContent=picks.length===4?"已选四格。再点可取消，选新格会替换最后一格。":picks.length?"再选 "+(4-picks.length)+" 格，点已选格可取消。":"位置已随机隐藏。请点选四格或随机抽。";
   updatePrediction();
 }
 $("reroll").onclick=()=>{picks=math.sample(4);renderPicks()};
@@ -94,7 +94,7 @@ $("erase").onclick=()=>{picks=[];renderPicks()};
 // 两种布局对照。交换实验只操作副本，原样本、位置与模拟均不变。
 let twinPoints=[],original=new Set(), replica=new Set(),pending=-1,initialHits=0;
 function hideTwins(){
-  $("twins").hidden=$("twin-link").hidden=true;
+  $("nav-twin").hidden=$("twins").hidden=$("twin-link").hidden=true;
   pending=-1;
   twinPoints=[];original.clear();replica.clear();
   $("actual").replaceChildren();$("other").replaceChildren();
@@ -105,7 +105,7 @@ function makeTwins(points, layout){
   replica=new Set(layout);
   initialHits=twinPoints.filter(p=>layout.has(p)).length;
   pending=-1;
-  $("twin-link").hidden=$("twins").hidden=false;
+  $("nav-twin").hidden=$("twin-link").hidden=$("twins").hidden=false;
   $("twin-intro").textContent="锁定 "+points.map(math.coord).join("、")+"，黄框不动，只交换病株和正常苗。";
   $("swap-task").textContent=initialHits?"能让这四格全部漏掉吗？":"能让这四格至少中一格吗？";
   $("actual-count").textContent="中 "+initialHits+" 格";
@@ -172,11 +172,13 @@ function labelTile(cell, status) {
 
 function setPhase(next) {
   phase = next;
+  $("learn").hidden = next !== "result";
   $("qr-toggle").hidden = next !== "guess";
   document.body.dataset.scene=next;
   $("guess-start").disabled = next === "draw";
   $("restart").disabled = next === "draw";
   experiment.dataset.phase = next;
+  $("learn").hidden = next !== "result";
   const route = document.querySelector(".route");
   const inHeader = next === "proof" || firstRoundComplete || next === "result";
   const host = inHeader ? document.querySelector(".heading") : document.querySelector(".control");
@@ -306,6 +308,8 @@ function showCurve(k,n,value) {
     : !reached(n) ? "还不到 " + target + "%，试试多查一格。"
     : reached(n-1) ? "已经达标，但还能少查。试试左边的柱子。"
     : "这是最少格数！少查一格只有 " + asPercent(math.probability(k,n-1).chance) + "。");
+  window.updateDecision?.(k,n,target);
+  inquiry.recap();
 }
 buttons.forEach(btn => btn.onclick = () => {
   target = parseInt(btn.textContent);
@@ -379,6 +383,9 @@ function renderTheory(sickCount, checks) {
 
 function handleParameterChange() {
   if (!firstRoundComplete || phase === "draw") return;
+  // 改参数时上方的反例、模拟等可能收起。记录图表位置，避免拖动时脱离指针。
+  const chartY=$("curve").getBoundingClientRect().top;
+  const stayOnGraph=chartY<innerHeight && $("curve").getBoundingClientRect().bottom>0 && !$("original-count").matches(":focus");
   const { sickCount, checks, diseased } = getCase();
   hideTwins();
   clearMarkers();
@@ -389,6 +396,7 @@ function handleParameterChange() {
   $("bed-status").textContent = "红色标记为病株 · 拖动滑块探索";
   updateInputs(false);
   renderTheory(sickCount, checks);
+  if(stayOnGraph)window.scrollBy(0,$("curve").getBoundingClientRect().top-chartY);
 }
 
 function finishRound(sickCount, checks, sampled, diseased, prediction) {
@@ -408,6 +416,7 @@ function finishRound(sickCount, checks, sampled, diseased, prediction) {
   $("round-feedback").hidden = false;
   if (!firstRoundComplete) {
     firstRoundComplete = true;
+    inquiry.remember(sampled,found,prediction);
     renderTheory(sickCount, checks);
     const correct = prediction === "uncertain";
     const feedback = $("guess-result");
@@ -481,7 +490,7 @@ async function runRound() {
   $("try-proof").hidden = true;
   $("progress").hidden = firstRoundComplete;
   $("counter").textContent = "0 / " + checks;
-  $("track").textContent = "从 16 格中随机选取……";
+  $("track").textContent = !firstRoundComplete && picks.length===4 ? "按你选定的顺序巡检……" : "从 16 格中随机选取……";
   hideTwins();
   clearMarkers();
   showBed(firstRoundComplete ? diseased : null);
@@ -555,7 +564,7 @@ function proofState(active) {
   $("evidence").hidden = active;
   $("settings").hidden = active;
   $("calculation").hidden = active;
-  $("try-proof").hidden = active;
+  $("try-proof").hidden = active || +budget.value===0;
   $("jump-atlas").hidden = active;
   $("simulate").parentElement.hidden = active;
   for (const cell of cells) {
@@ -632,6 +641,7 @@ document.addEventListener("keydown",e=>{
   if (e.key==="Escape" && !$("scan").hidden) $("resume").click();
 });
 function resetExperiment() {
+  inquiry.reset();
   showCode(false);
   sampleOrder = math.sample(16);
   picks = [];
@@ -675,4 +685,217 @@ $("draw").addEventListener("click", runRound);
 $("simulate").addEventListener("click", simulateRounds);
 $("restart").addEventListener("click", restartExperiment);
 $("guess-start").addEventListener("click", restartExperiment);
+
+// AI 辅助 · Codex。首轮记录只用于回顾，参数探索和反例构造不会覆盖它。
+const inquiry = (() => {
+  const nav = [...$("chapters").querySelectorAll("button[data-jump]")].filter(b=>b.dataset.jump!=="home");
+  const stepButtons = [], leaves=[];
+  const reasons=[...$("why-choices").children];
+  const parts=[...$("parts").children];
+  let first=null, previousChoice=-1, exitChoice=-1;
+  const select=(list,index)=>list.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+  function jump(id) {
+    if(phase!=="result")return;
+    if(id==="home"){toTop();return;}
+    const section=$(id);
+    section.tabIndex=-1;
+    section.focus({preventScroll:true});
+    section.scrollIntoView({block:"start"});
+  }
+  for (const btn of document.querySelectorAll("[data-jump]"))
+    btn.onclick=()=>jump(btn.dataset.jump);
+  $("redo").onclick=restartExperiment;
+  $("original-count").onclick=()=>{
+    if(+budget.value!==4||+abnormal.value!==4){
+      abnormal.value=budget.value=4;
+      handleParameterChange();
+    }
+    atlas.showAll();
+    jump("atlas");
+  };
+  function chapter(id){
+    for(const b of nav) {
+      if(b.dataset.jump===id)b.setAttribute("aria-current","step");
+      else b.removeAttribute("aria-current");
+    }
+  }
+  // 跟随当前阅读位置，保持章节导航与实际进度一致。
+  function follow(){
+    if(phase!=="result")return;
+    const top=$("chapters").getBoundingClientRect().bottom+18;
+    let id=nav.find(b=>!b.hidden).dataset.jump;
+    for(const b of nav)if(!b.hidden && $(b.dataset.jump).getBoundingClientRect().top<=top)id=b.dataset.jump;
+    chapter(id);
+  }
+  window.addEventListener("scroll",follow,{passive:true});
+  const leaf='<svg viewBox="0 0 60 60" aria-hidden="true"><path fill="currentColor" d="M31 32C28 14 15 12 5 13c0 14 7 23 26 19Zm0-6C34 9 46 7 56 8c-1 13-8 22-25 18Z"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.6" d="M31 47Q33 31 27 25m4 7 5-10M20 49q10-5 21 0"/><path fill="none" stroke="#fff" opacity=".65" stroke-width="1.6" d="M13 19q10 4 15 12m19-16-13 10"/></svg>';
+  for(let i=0;i<16;i++){
+    const span=document.createElement("span");
+    if(i>=12)span.className="unwell";
+    span.innerHTML=leaf+(i>=12?"<small>病</small>":"");
+    leaves.push(span);$("stock").append(span);
+  }
+  for(let j=0;j<4;j++){
+    const b=document.createElement("button");
+    b.innerHTML="第 "+(j+1)+" 格<b>"+(12-j)+"/"+(16-j)+"</b>";
+    b.onclick=()=>step(j);
+    stepButtons.push(b);$("factors").append(b);
+  }
+  function step(j){
+    select(stepButtons,j);
+    stepButtons.forEach((btn,i)=>{
+      btn.lastElementChild.textContent=(i<=j || previousChoice===2) ? (12-i)+"/"+(16-i) : "？";
+    });
+    leaves.forEach((s,i)=>s.classList.toggle("removed",i<j));
+    $("before-step").textContent="查第 "+(j+1)+" 格前";
+    $("stock-desc").textContent=j?"已移出 "+j+" 格正常苗，4 格病株都还在。":"还没有抽取，4 格病株都在。";
+    $("stock").setAttribute("aria-label","移出 "+j+" 格，剩 "+(12-j)+" 格正常苗和 4 格病株");
+    $("numerator").textContent=12-j;
+    $("denominator").textContent=16-j;
+    const p=math.probability(4,j+1);
+    $("running-title").textContent="前 "+(j+1)+" 格全漏的概率";
+    $("running-value").textContent=asPercent(p.missed/p.total);
+    $("running-bar").style.width=(100*p.missed/p.total)+"%";
+    $("running-product").textContent=missFactors(4,j+1).join(" × ")+(j===0?"":" = "+fmt(p.missed)+"/"+fmt(p.total));
+  }
+  reasons.forEach((b,i)=>b.onclick=()=>{
+    previousChoice=i;
+    select(reasons,i);
+    $("why-note").dataset.right=i===2;
+    $("why-note").textContent=[
+      "这相当于把第一格放回了。看看图里空出的那一格，还能再选它吗？",
+      "总数少了 1，但移出的也是正常苗。正常格数也要减 1，再试一次。",
+      "答对了。移走一格正常苗，正常格从 12 变 11，总格数从 16 变 15。"
+    ][i];
+    step(1); recap();
+  });
+  function partition(i){
+    select(parts,i);
+    $("part-explain").textContent=i?
+      "1,820 − 495 = 1,325 组。查中一格或多格，都只记这一组一次。":
+      "从 12 格正常苗中选 4 格，共 C(12,4) = 495 组。这些抽法都查不到病株。";
+  }
+  parts.forEach((b,i)=>b.onclick=()=>partition(i));
+  answers.forEach((b,i)=>b.addEventListener("click",()=>{exitChoice=i;recap()}));
+  function recap(){
+    if(!first)return;
+    const {sickCount:k,checks:n}=getCase();
+    const {total,missed,chance}=math.probability(k,n);
+    const current=k===4&&n===4;
+    $("original-count").textContent=current?"查看原题的 1,820 种抽法 ↓":"恢复原题参数并查看抽法 ↓";
+    $("universe-note").textContent=current?"追问：一组里查中两株，应算一组还是两组？":"下方正在探索 "+k+" 格病株、查 "+n+" 格。恢复原题会清空当前抽样和模拟。";
+    $("recall").textContent="你猜“"+first.prediction+"”，首轮查中 "+first.hits+" 格。一次结果无法保证每次都查中。原题有 495 组会全漏。";
+    $("reason").textContent=(previousChoice===2?"你选对了 11/15。":previousChoice<0?"想想第二格为什么是 11/15。":"再想想为什么第二格是 11/15。")+"若前一格正常且不放回，正常格和总格数都减 1。";
+    $("chosen-plan").textContent="有 "+k+" 格病株，查 "+n+" 格，命中率 "+asPercent(chance)+"。"+(k===0?"没有病株，无法达标。":100*(total-missed)<target*total?"尚未达到 "+target+"% 的目标。":math.probability(k,n-1).chance>=target/100?"已达 "+target+"%，还能少查。":"恰好是达到 "+target+"% 的最少格数。");
+    $("reflection").textContent=exitChoice===2?"种子题答对了。把“全漏”换成“两袋都干燥”，同一方法仍然成立。":exitChoice<0?"试着完成上方种子题，解释第二个分数为什么会变。":"回到种子题，再试一次。先考虑两袋都干燥的情况。";
+  }
+  function remember(sample,hits,prediction){
+    first={hits,prediction:prediction==="certain"?"一定":"不一定"};
+    $("first-record").textContent="首轮巡检 "+sample.map(math.coord).join(" → ")+"，实际查中 "+hits+" 格。现在固定病株，看所有等可能的四格抽法。";
+    recap();chapter("twins");
+  }
+  function reset(){
+    first=null;previousChoice=exitChoice=-1;
+    for(const id of ["first-record","recall","reason","chosen-plan","reflection","universe-note"])$(id).textContent="";
+    $("why-note").textContent="先选一个分数，再用下方的四步推导检验。";
+    delete $("why-note").dataset.right;
+    reasons.forEach(b=>b.removeAttribute("aria-pressed"));
+    step(0);partition(0);
+    nav.forEach(b=>b.removeAttribute("aria-current"));
+  }
+  return {remember,reset,recap};
+})();
+
+
+/* AI 辅助 · Codex，联动巡检格数、达标概率与多查一格的增量。 */
+;(() => {
+  "use strict";
+  const context = $("curve-context");
+  const controls = document.createElement("div");
+  controls.className = "decision-controls";
+  function makeControl(source, name, letter) {
+    const label = document.createElement("label");
+    label.innerHTML = `<span>${name} <var>${letter}</var></span><output></output>`;
+    const input = document.createElement("input");
+    Object.assign(input, { type:"range", min:0, max:math.size, step:1, id:"decision-"+letter });
+    input.setAttribute("aria-label", "巡检方案，"+name);
+    label.querySelector("output").setAttribute("for", input.id);
+    label.append(input);
+    controls.append(label);
+    input.oninput = () => {
+      if (phase !== "result" || source.value === input.value) return;
+      source.value = input.value;
+      handleParameterChange();
+    };
+    return value => {
+      input.value = value;
+      input.setAttribute("aria-valuetext", value+" 格");
+      label.querySelector("output").value = value;
+    };
+  }
+  const setK = makeControl(abnormal, "病株格数", "K");
+  const setN = makeControl(budget, "查几格", "n");
+  context.before(controls);
+  const observe = document.createElement("div");
+  observe.className = "decision-extra";
+  observe.innerHTML = `
+    <div class="decision-head"><h3>多查一格，概率增加多少？</h3><strong id="gain-value"></strong></div>
+    <div class="chart-frame">
+      <div class="y-ticks" aria-hidden="true"><span id="gain-limit"></span><span>0</span></div>
+      <div id="gains" role="group" aria-label="横轴为当前查几格，纵轴为再查一格增加的百分点"></div>
+    </div>
+    <div class="decision-result">
+      <div aria-live="polite"><b id="gain-pair"></b><p id="gain-reason"></p></div>
+      <button id="gain-next">多查一格 →</button>
+    </div>`;
+  $("challenge").after(observe);
+  const chooseN = n => {
+    if (phase !== "result" || n > math.size || +budget.value === n) return;
+    budget.value = n;
+    handleParameterChange();
+  };
+  $("gain-next").onclick = () => chooseN(+budget.value + 1);
+  const marks = Array.from({length:math.size+1}, (_,m) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<i></i><span>${m}</span>`;
+    b.onclick = () => chooseN(m);
+    $("gains").append(b);
+    return b;
+  });
+  const points = d => d > 0 && d < .01 ? "不足 0.01" : String(+d.toFixed(2));
+  window.updateDecision = (k, n, target) => {
+    setK(k);
+    setN(n);
+    context.textContent = "命中概率 · 虚线为目标 " + target + "%。点柱子改格数。";
+    // P(前 m 格全漏且下一格命中)，零概率的条件分支无需再计算。
+    const gains = math.cells.map(m => {
+      const {missed,total} = math.probability(k, m);
+      return missed ? 100 * missed * k / (total * (math.size - m)) : 0;
+    });
+    const ceiling = [10,20,25,50,75,100].find(x => x >= gains[0]);
+    $("gain-limit").textContent = ceiling;
+    marks.forEach((b,m) => {
+      const done = m === math.size;
+      b.setAttribute("aria-pressed", m === n);
+      b.firstElementChild.style.height = (done ? 0 : 100 * gains[m] / ceiling) + "%";
+      b.title = `查 ${m} 格，` + (done ? "已查完" : `再查一格增加 ${points(gains[m])} 个百分点`);
+      b.setAttribute("aria-label", b.title);
+    });
+    const now = math.probability(k,n);
+    const done = n === math.size;
+    const next = done ? null : math.probability(k,n+1);
+    $("gain-next").disabled = done;
+    $("gain-next").textContent = done ? "已查完" : "多查一格 →";
+    $("gain-value").textContent = done ? "没有下一格" : points(gains[n]) + " 个百分点";
+    $("gain-pair").textContent = `查 ${n} 格 · ${asPercent(now.chance)}` +
+      (done ? "" : `　→　查 ${n+1} 格 · ${asPercent(next.chance)}`);
+    $("gain-reason").textContent = done ? "16 格都已检查。向左拖动滑块，比较少查一格的结果。"
+      : !k ? "苗床中没有病株，查再多格也无法命中。"
+      : !now.missed ? "当前已必然命中，多查一格不会再提高命中概率。"
+      : !n ? `第一格就查中的概率是 ${k}/16。`
+      : `增量来自前 ${n} 格全漏、第 ${n+1} 格命中的情形。用全漏概率乘以 ${k}/${math.size-n}。`;
+  };
+  if (phase === "result") window.updateDecision(+abnormal.value,+budget.value,target);
+})();
+
 resetExperiment();

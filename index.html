@@ -47,7 +47,7 @@
       </section>
       <fieldset class="prediction" id="prediction">
         <legend>只查<em>四格</em>，<br>一定能找到病株吗？</legend>
-        <p>16 格里有 4 格病株，占 1/4，位置已随机确定。<br><span id="how-pick">点选四格，再预测。也可以让系统随机抽。</span></p>
+        <p>出圃前只够查 4 格。16 格中病株占 1/4。<br><span id="how-pick">位置已随机隐藏。请点选四格或随机抽。</span></p>
         <div class="choices"><div id="slots" role="status"></div><button id="reroll" aria-label="随机选四格">随机选</button><button id="erase" aria-label="清空选格">↺</button></div>
         <div class="options">
           <label><input type="radio" name="guess" value="certain"><span>一定</span></label>
@@ -88,6 +88,7 @@
       </div>
       <div id="simulation-result" role="status" hidden></div>
       <div class="links">
+        <button id="learn" data-jump="derive" hidden>分步推导 ↓</button>
         <button id="twin-link" hidden>同样四格，两种结局 ↓</button>
         <button id="jump-atlas" hidden>拆解重复计数 <span>↓</span></button>
         <button id="try-proof" hidden>动手找反例 <span>→</span></button>
@@ -109,6 +110,14 @@
     </section>
   </div>
   <div id="evidence" hidden>
+    <div id="chapters" role="navigation" aria-label="课堂探究环节">
+      <button data-jump="twins" id="nav-twin">找反例</button>
+      <button data-jump="derive">学方法</button>
+      <button data-jump="revisit">解原题</button>
+      <button data-jump="curve">换条件</button>
+      <button data-jump="exit">做小结</button>
+      <button data-jump="home" aria-label="回到苗床"><span>回苗床 </span>↑</button>
+    </div>
     <!-- AI 辅助 · Codex，固定检查位置后构造两种病株布局 -->
     <section id="twins" hidden aria-labelledby="twin-title">
       <div class="duo-head"><div><p class="kicker">反例实验　/　固定你的巡检位置</p>
@@ -127,8 +136,57 @@
         </div>
       </div>
       <div class="duo-foot"><p>同样的 4 个位置，对应 1,820 种等可能的病株布局。其中 495 种完全避开这 4 格。</p>
-      <button id="see-counts">固定病株，换抽法 ↓</button></div>
+      <button id="see-counts">固定病株，换抽法 ↓</button><button data-jump="derive">下一格还是 12/16 吗？ ↓</button></div>
     </section>
+    <!-- AI 辅助 · Codex，原题分步推导。这里保持原题 K=n=4，变式参数在下方单独标明。 -->
+    <section id="derive" class="chapter" aria-labelledby="derive-title">
+      <p class="kicker">学方法　/　条件概率与乘法公式</p>
+      <h2 id="derive-title">假如第一格正常，<em>第二格呢？</em></h2>
+      <p class="lead">想知道“至少查中一次”的概率，可以反过来，先算“四格全是正常苗”的概率。</p>
+      <div class="walk">
+        <div class="stock">
+          <div class="seedlings" id="stock" role="img"></div>
+          <div>
+            <p class="legend"><span>正常苗</span><span>病株</span><span>已移出</span></p>
+            <h3 id="before-step"></h3>
+            <div class="ratio" aria-hidden="true"><span><b id="numerator"></b><small>剩余正常格</small></span><span><b id="denominator"></b><small>剩余总格数</small></span></div>
+            <p id="stock-desc"></p>
+          </div>
+          <small>按类别排放的示意图，位置与实际抽样无关。</small>
+        </div>
+        <div class="work">
+          <h3>第一格正常且不放回，第二格仍正常的概率是？</h3>
+          <div id="why-choices" role="group" aria-label="选择条件概率"><button>12/16</button><button>12/15</button><button>11/15</button></div>
+          <p id="why-note" role="status"></p>
+          <h3>点选下方步骤，看看分数怎么变</h3>
+          <div id="factors" role="group" aria-label="选择第几格"></div>
+          <div class="running"><span id="running-title"></span><strong id="running-value"></strong></div>
+          <div class="prob-track"><i id="running-bar"></i></div>
+          <p id="running-product" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="chapter-end"><p>只有在前面都没查到的条件下，才沿这条路径继续相乘。</p><button data-jump="revisit">回到原题，算出答案 ↓</button></div>
+    </section>
+    <section id="revisit" class="chapter" aria-labelledby="revisit-title">
+      <p class="kicker">解原题　/　首轮记录　·　固定 4 格病株，查 4 格</p>
+      <h2 id="revisit-title">只查四格，能保证查中吗？</h2>
+      <p id="first-record" class="lead"></p>
+      <div class="partition">
+        <div>
+          <h3>所有抽法恰好分成两类，点选色块复算</h3>
+          <div id="parts" role="group" aria-label="选择全漏或至少命中"><button>全漏<b>27.2%</b></button><button>至少命中一格<b>72.8%</b></button></div>
+          <p id="part-explain" aria-live="polite"></p>
+        </div>
+        <div class="equation">
+          <p>四格全漏　12/16 × 11/15 × 10/14 × 9/13</p>
+          <h3>至少命中一格 = 1 − 全漏概率</h3>
+          <strong>1 − 495/1,820 ≈ <em>72.8%</em></strong>
+          <p>所以不一定查中。4 × 1/4 = 1 表示平均查中 1 格。同一轮命中两格，直接相加会把这一轮算两次。</p>
+        </div>
+      </div>
+      <div class="chapter-end"><p id="universe-note"></p><button id="original-count">查看原题的 1,820 种抽法 ↓</button></div>
+    </section>
+
     <!-- AI 辅助 · Codex，逐组枚举、重复计数演示与模拟留样 -->
     <section id="atlas" aria-labelledby="atlas-title">
       <div class="atlas-top">
@@ -163,9 +221,11 @@
       </div>
       <div id="duplicate-math" hidden></div>
       <div class="ledger-note"><p id="identity"></p><button id="return-lab">回到苗床 ↑</button></div>
+      <div class="chapter-end"><p>只问有没有查中，一组至多记一次。现在试着为温室制订方案。</p><button data-jump="curve" id="next-plan">换个目标，查几格才够？ ↓</button></div>
     </section>
     <!-- AI 辅助 · Codex，阈值挑战与交互柱状图 -->
     <section id="curve" class="section">
+      <p class="kicker">换条件　/　巡检方案　·　与上方苗床同步</p>
       <div class="section-heading">
         <h2>至少查几格才够？</h2>
         <div class="targets" role="group" aria-label="目标概率"><span>目标</span><button>90%</button><button>95%</button><button>100%</button></div>
@@ -176,6 +236,7 @@
         <div class="chart" id="chart" role="group" aria-label="点击柱子调整查几格"></div>
       </div>
       <p id="challenge" aria-live="polite"></p>
+      <div class="chapter-end"><button data-jump="exit">换成种子，你会算吗？ ↓</button></div>
     </section>
     <!-- AI 辅助 · Codex，迁移诊断，不改变主实验参数 -->
     <section id="exit" class="section" aria-labelledby="exit-title">
@@ -185,6 +246,18 @@
       <div class="answers"><button>2 × 4/16</button><button>1 − 12/16 × 12/16</button><button>1 − 12/16 × 11/15</button></div>
       <p id="diagnosis" role="status" hidden></p>
     </section>
+    <!-- AI 辅助 · Codex，课堂小结只读取本页数据。 -->
+    <section id="folio" class="chapter" aria-labelledby="folio-title">
+      <p class="kicker">课堂小结　/　我的巡检记录</p>
+      <h2 id="folio-title">“至少一次”，先想“一次也没有”。</h2>
+      <div class="recap">
+        <div><h3>01　回看判断</h3><p id="recall"></p></div>
+        <div><h3>02　解释分数</h3><p id="reason"></p></div>
+        <div><h3>03　换个条件</h3><p id="chosen-plan"></p></div>
+      </div>
+      <div class="chapter-end"><p id="reflection"></p><button id="redo">重新开始 ↺</button></div>
+    </section>
+
     <details id="formula" class="section">
       <summary>公式与复算 · 从条件概率到组合数</summary>
       <p>16 格中有 K 格病株，随机查 n 格，轮内不放回。设 X 为查中的病株格数。至少查中一格与全部漏掉互为补事件。</p>
@@ -195,6 +268,7 @@
       <p>若前 j 格都正常，下一格仍正常的条件概率是 (16−K−j)/(16−j)。按乘法公式，从 j=0 乘到 n−1 就是全漏概率。遇到零因子便停止。查 0 格时空积为 1。</p>
       <p>点阵按查中格数分组。恰好命中 r 格的组数为 C(K,r) × C(16−K,n−r)。记这个数为 Nᵣ，按株计数的总和是 Σ rNᵣ，按组计数的总和是 Σ Nᵣ（只取 r ≥ 1）。因此每个命中 r 格的组多计了 r−1 次。</p>
       <p>每一抽命中的边际概率都是 K/16。相加得到 nK/16，即一轮平均查中的格数。至少查中一次的概率则等于命中组数除以总组数。</p>
+      <p>若 n &lt; 16，多查一格的增量为 P(Xₙ₊₁ ≥ 1) − P(Xₙ ≥ 1)，其中 Xₙ 是前 n 格的命中数。仅当前 n 格全漏且下一格命中才有新增。若全漏仍可能，增量为 P(Xₙ = 0) × K/(16−n)。若已必然命中，增量为 0。乘以 100 后用百分点表示，图中按未舍入的概率计算。</p>
       <p>模拟频率 = 至少查中一格的轮数 ÷ 200。每轮重新从 16 格开始，频率会波动。比较目标时使用精确分数。</p>
     </details>
   </div>
@@ -202,11 +276,12 @@
   <details id="teaching" class="section">
     <summary>教学设计 · 古典概型与不放回抽样 · 8 分钟</summary>
     <p>《概率论与数理统计》条件概率与乘法公式课。面向学过组合数的大学生，以农业病株抽检为情境，突破把重叠事件概率直接相加的易错点。</p>
-    <p><b>1 分钟 · 猜</b>　投影首屏。可点“扫码体验”让学生联网打开各自的实验，或直接举手表决。请持“一定”观点的同学解释为什么。</p>
-    <p><b>2 分钟 · 抽</b>　逐格观察橙色编号，点“暂停讲解”后可手动推进。追问如果第一格是正常苗，第二格的分子、分母各变成多少。区分实际落点和假设全漏的计算。</p>
-    <p><b>3 分钟 · 算</b>　点“同样四格，两种结局”，固定检查位置并交换病株，让另一盘结果相反。再点“固定病株，换抽法”，选两格命中的例子，合并计数，再用全漏组数复算。模拟 200 轮，对比频率。</p>
-    <p><b>2 分钟 · 用</b>　固定 4 格病株，选 90% 目标，点击柱子尝试用最少的格数达标。再换成 100%，解释两个方案为什么不同。</p>
-    <p><b>离堂检查</b>　换成抽两袋种子的情境，请学生选择算式，解释第二个分数的分子和分母为何同时减 1。</p>
+    <p><b>1 分钟 · 情境预测</b>　温室出苗前只能查四格，能保证查到吗？扫码或举手表决。病株已随机隐藏，自选或随机选格后作答。</p>
+    <p><b>1 分钟 · 发现问题</b>　观察逐格落标，可暂停讲解。进入“同样四格，两种结局”，只换病株位置，构造相反结果。追问一次查中能否推断每次都中。</p>
+    <p><b>2 分钟 · 学方法</b>　选出第一格正常时第二格仍正常的概率，点四步分数，观察每拿走一格正常苗，分子和分母如何变化。示意图假设前面都正常，不能当作实际巡检结果。</p>
+    <p><b>1 分钟 · 解原题</b>　回看首轮，点两类抽法，用 1 减去全漏概率。请学生在点阵选中一组命中两格的样本，合并重复计数，解释为什么平均中一格不能保证命中。</p>
+    <p><b>2 分钟 · 换条件</b>　先固定 4 格病株，找出达到 90%、95%、100% 的最少格数。比较相邻两根柱子，用下图解释多查一格的价值。可回到苗床模拟 200 轮，比较频率与理论概率。</p>
+    <p><b>1 分钟 · 迁移与小结</b>　把四格换成两袋种子，选择算式并解释分母变化。根据个人记录复述补事件、条件概率与重复计数的区别。</p>
     <p>模型假设每格一株、等可能抽取、查到病株一定能识别。只讨论虚拟苗床，实际田间还要考虑病害聚集和识别误差。</p>
     <button id="back">回到苗床 ↑</button>
   </details>
